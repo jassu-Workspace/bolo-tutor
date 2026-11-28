@@ -205,6 +205,8 @@ assert grade(five, "తెలీదు", 1) == "unclear"
 
 ### Task 11: Optional LLM (A, only if G2 is met early)
 
+**Skipped on 28 Nov.** No feature uses a key, so the app has no LLM variables, health field or screen status.
+
 **Files:** Create `backend/app/llm.py`; Test `backend/tests/test_llm.py`
 
 **Produces:** `pick_card(transcript: str, ids: list[str]) -> str | None`

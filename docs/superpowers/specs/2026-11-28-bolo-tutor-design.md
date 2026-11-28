@@ -21,8 +21,8 @@ A Telugu-speaking student asks a physics doubt by voice. Bolo Tutor speaks a sho
 | Users give input by voice | Tap the mic once, then speak |
 | `docker compose up`, app on a mapped port | One service, `3000:8000` |
 | Main screen without `.env` or keys | No `env_file`; every key is optional |
-| Missing key shows "key not set" | Status shown for the optional LLM |
-| `.env.example`, no real keys | Included |
+| Missing key shows "key not set" | Not needed: no feature uses a key |
+| `.env.example`, no real keys | Included; no variables |
 | About 300+ own lines, written in the hackathon | New code, early commits |
 | Deck is PDF, text only, 30 pages, 10 MB | Text-based slides |
 | Video 3 minutes or less, public or unlisted | Live voice demo |
@@ -39,7 +39,7 @@ A Telugu-speaking student asks a physics doubt by voice. Bolo Tutor speaks a sho
 ## Architecture
 
 ```
-Browser (Chrome or Edge)                    One container (port 8000 -> 3000)
+Browser (Chrome)                            One container (port 8000 -> 3000)
   mic -> Web Speech API (te-IN) --audio--> browser vendor speech service
         |  transcript text
         v
@@ -48,7 +48,6 @@ Browser (Chrome or Edge)                    One container (port 8000 -> 3000)
   localStorage: weak concepts                /api/check  answer grading
                                              /audio/*    committed MP3 clips
                                              /           built web app
-                                             optional: LLM picks a card id
 
 Team laptop only: content JSON -> Piper (te_IN voice) -> ffmpeg -> MP3 clips
 ```
@@ -62,13 +61,12 @@ Loop: idle, listening, thinking, explaining, asking, answering, feedback, idle.
 - **Grader:** reads digits, Telugu digits, English and Telugu number words, and keywords.
 - **Audio:** rendered ahead of time. The clip name is a hash of the spoken text. A test fails if a clip is missing. A missing clip shows text.
 - **Revision:** wrong answers return after 1, 3 and 7 days. Browser storage only.
-- **Optional LLM:** runs only when the matcher is unsure. It returns a known card id or "none". It never writes the answer.
 
 ## Edge cases
 
 | Case | Behaviour |
 |---|---|
-| Browser has no speech recognition | Notice "Use Chrome or Edge", topic chips and a text box |
+| Browser has no speech recognition | Notice "Use Chrome", topic chips and a text box |
 | Mic denied | Instructions, chips and text box |
 | Silence | Replay the "I am listening" phrase |
 | Two unclear tries | Show chips |
@@ -83,8 +81,7 @@ Loop: idle, listening, thinking, explaining, asking, answering, feedback, idle.
 - The browser sends audio to its vendor's speech service. The deck and the app say so.
 - Our server receives text only. It does not log or store transcripts.
 - No accounts and no personal data. Users are children.
-- With an LLM key set, the transcript also goes to that provider. The README says so.
-- Input limits, a strict content security policy, and keys only in environment variables.
+- Input limits and a strict content security policy. The app uses no keys.
 
 ## Dependencies and risks (feeds the deck)
 
@@ -92,7 +89,6 @@ Loop: idle, listening, thinking, explaining, asking, answering, feedback, idle.
 |---|---|---|
 | Browser speech recognition | No service guarantee; Chrome's published on-device list lacks Telugu | Chips and typing now; a paid Indian-language speech API later |
 | Piper voice (build tool only) | Mispronounces mixed words | Write Telugu script; use team recordings |
-| Optional LLM | Cost, outage | Off by default; lexicon still answers |
 | Content | Wrong explanation | Team review of every card |
 
 Credit the `te_IN-padmavathi-medium` voice data (CC-BY-4.0) in the README. Write all content in your own words. Do not copy textbook text.

@@ -20,7 +20,7 @@ Decided 28 Nov 2026. Versions come from npm, PyPI, Docker Hub and Hugging Face o
 
 TypeScript stays on 6.0.3 because `typescript-eslint` 8.74.0 requires a version below 6.1.0.
 
-Unverified: `httpx2` as the client for FastAPI's `TestClient`. Task 1 confirms it and then locks versions.
+`httpx2` is the client that FastAPI's `TestClient` requires (confirmed in Task 1).
 
 Not used: Next.js, Tailwind, a database, Redis, Celery. One screen and fixed content do not need them.
 
@@ -33,10 +33,10 @@ Not used: Next.js, Tailwind, a database, Redis, Celery. One screen and fixed con
 | Service | one, named `app` |
 | Ports | `"3000:8000"` |
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port 8000` |
-| Variables | `environment: LLM_API_KEY: ${LLM_API_KEY:-}`, same for the other two. No `env_file` |
-| `.env.example` | `LLM_API_KEY=`, `LLM_BASE_URL=`, `LLM_MODEL=` (OpenAI-compatible, optional) |
+| Variables | none. No `env_file` |
+| `.env.example` | a comment only |
 
-Unverified: that each digest covers both amd64 and arm64. Task 1 checks this. If a digest fails, pin that image by tag.
+CI confirms that each digest covers amd64 and arm64.
 
 ## Voice
 
@@ -44,7 +44,7 @@ Unverified: that each digest covers both amd64 and arm64. Task 1 checks this. If
 |---|---|
 | Recognition language | `te-IN`; `en-IN` if the input gate fails |
 | `continuous`, `interimResults`, `maxAlternatives` | `false`, `true`, `1` |
-| Silence limit | 6 seconds |
+| Silence limit | 6 seconds for a doubt, 10 seconds for an answer |
 | Unclear tries before chips | 2 |
 | Voice | `te_IN-padmavathi-medium` |
 | Voice repository revision | `613b6e5ad36ddca4e70e171957291483dc244d9f` |
@@ -67,7 +67,6 @@ Unverified: that each digest covers both amd64 and arm64. Task 1 checks this. If
 | Number words | 0 to 100 |
 | Revision days | 1, 3, 7 |
 | Storage key | `bolo.progress.v1`; tests pass a fake storage object |
-| LLM timeout | 4 seconds |
 | Cards | 12 planned, 6 minimum |
 | Screen | 48 px targets, 16 px text, WCAG AA |
 
