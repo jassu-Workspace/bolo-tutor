@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-"Bolo Tutor": a voice-first Telugu tutor for Class 9 Physics, Force and Laws of Motion. Entry for Scaler x Wispr Flow "India Runs on Voice", Round 2.
+"Bolo Tutor": a voice-first tutor for Class 9 and 10 students. Reviewed Telugu lessons cover Class 9 Physics, Force and Laws of Motion; an optional model covers other topics. Entry for Scaler x Wispr Flow "India Runs on Voice", Round 2.
 
 - Deadline: 30 Nov 2026, 23:59 IST.
 - Rules source: https://hackos.scaler.com/wispr/dashboard.html (the user signs in).
@@ -45,6 +45,9 @@ One container: FastAPI serves the built React app, the JSON API and the audio cl
 - `content/force-and-motion.json` is the single source of lessons. `backend/app/content.py` validates it at startup. Each line has `display` (screen) and `speak` (voice, Telugu script only, no Latin letters or digits).
 - Clip file names are hashes of `speak`. `backend/tests/test_clips.py` fails when clips and content differ.
 - `match.py` scores alias phrases. An alias must start a word. Score 3 or more with one winner answers; otherwise it suggests or refuses.
+- Optional AI: `llm.py` (OpenAI-compatible, stdlib, no redirects), `ai.py` (prompts and schemas), `limits.py`. Model output is untrusted: validate it and render plain text. A reviewed lesson always wins over the model. Tests inject `get_model`; never call a real one.
+- `quiz.py` maps a spoken reply to an option and holds answer keys server-side.
+- Web: `App.tsx` holds the pack and profile; `Learn.tsx` with `useTutor.ts`, `Quiz.tsx` with `useQuiz.ts`. `quizRun.ts` is the quiz reducer.
 - `grade.py` grades numbers (digits and English or Telugu words; the last number counts) or keywords.
 - Answers and aliases stay on the server. `CardView` in `main.py` is what the browser sees, mirrored by types in `frontend/src/tutor.ts`.
 - `tutor.ts` is a pure reducer and ignores events that do not fit the phase. `useTutor.ts` does the async work and aborts the previous action on every new one.

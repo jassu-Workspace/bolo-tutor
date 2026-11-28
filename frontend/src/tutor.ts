@@ -5,14 +5,24 @@ export type CardView = CardRef & {
   example: LineView;
   check: { question: LineView; hint: LineView; solution: LineView };
 };
+export type Generated = { title: string; steps: string[]; example: string };
 export type AskResult = {
-  status: "answer" | "ambiguous" | "out_of_scope";
+  status: "answer" | "ambiguous" | "out_of_scope" | "generated";
   card: CardView | null;
   suggestions: CardRef[];
+  generated?: Generated | null;
+  ai_failed?: boolean;
 };
 export type Verdict = "correct" | "retry" | "reveal" | "unclear";
 export type SpeechFailure = "unsupported" | "denied" | "insecure" | "no-speech" | "network";
-export type Notice = SpeechFailure | "did_you_mean" | "out_of_chapter" | "speak_up" | "server";
+export type Notice =
+  | SpeechFailure
+  | "did_you_mean"
+  | "out_of_chapter"
+  | "speak_up"
+  | "ai_failed"
+  | "busy"
+  | "server";
 
 export type Phase =
   | "idle"
@@ -27,6 +37,7 @@ export type State = {
   phase: Phase;
   card: CardView | null;
   suggestions: CardRef[];
+  generated: Generated | null; // AI text, not from a reviewed lesson
   transcript: string;
   attempt: 1 | 2;
   unclear: number;
@@ -44,7 +55,7 @@ export type Event =
   | { type: "explained" }
   | { type: "verdict"; verdict: Verdict }
   | { type: "speechError"; reason: SpeechFailure }
-  | { type: "failed" };
+  | { type: "failed"; busy?: boolean };
 
 export const MAX_UNCLEAR = 2;
 
@@ -52,6 +63,7 @@ export const initialState: State = {
   phase: "idle",
   card: null,
   suggestions: [],
+  generated: null,
   transcript: "",
   attempt: 1,
   unclear: 0,
@@ -79,15 +91,17 @@ export function reducer(state: State, event: Event): State {
       return state.phase === "answering" ? { ...state, transcript: event.text } : state;
     case "asked": {
       if (state.phase !== "thinking") return state;
-      const { status, card, suggestions } = event.result;
+      const { status, card, suggestions, generated = null, ai_failed } = event.result;
       if (status === "answer" && card) return teaching(state, card);
+      const refused = status === "ambiguous" ? "did_you_mean" : "out_of_chapter";
       return {
         ...state,
         phase: "idle",
         card: null,
         suggestions,
+        generated,
         unclear: 0,
-        notice: status === "ambiguous" ? "did_you_mean" : "out_of_chapter",
+        notice: generated ? null : ai_failed ? "ai_failed" : refused,
       };
     }
     case "card":
@@ -111,7 +125,7 @@ export function reducer(state: State, event: Event): State {
     }
     case "failed": {
       const phase = state.phase === "answering" ? "asking" : state.phase === "thinking" ? "idle" : state.phase;
-      return { ...state, phase, notice: "server" };
+      return { ...state, phase, notice: event.busy ? "busy" : "server" };
     }
   }
 }

@@ -1,6 +1,6 @@
 # Bolo Tutor: Round 2 design
 
-Status: approved on 28 Nov 2026.
+Status: approved on 28 Nov 2026. Extended the same day by `2026-11-28-expansion.md`, which overrides this file on scope, keys and generated answers.
 
 ## Intent
 

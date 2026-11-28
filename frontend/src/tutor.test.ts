@@ -89,6 +89,22 @@ describe("reducer", () => {
     expect(state.card).toBeNull();
   });
 
+  it("shows a generated answer for a topic outside the lessons", () => {
+    const generated = { title: "T", steps: ["a"], example: "e" };
+    const result = { status: "generated" as const, card: null, suggestions: [], generated };
+    const state = run([{ type: "listen" }, { type: "heard", text: "x" }, { type: "asked", result }]);
+    expect(state.phase).toBe("idle");
+    expect(state.generated).toEqual(generated);
+    expect(state.notice).toBeNull();
+    expect(run([{ type: "listen" }], state).generated).toBeNull();
+  });
+
+  it("says when the AI answer failed", () => {
+    const result = { status: "out_of_scope" as const, card: null, suggestions: [], ai_failed: true };
+    const state = run([{ type: "listen" }, { type: "heard", text: "x" }, { type: "asked", result }]);
+    expect(state.notice).toBe("ai_failed");
+  });
+
   it("ignores a late result after the student moved on", () => {
     const state = run([{ type: "asked", result: { status: "answer", card, suggestions: [] } }]);
     expect(state).toEqual(initialState);

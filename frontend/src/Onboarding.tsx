@@ -1,0 +1,75 @@
+import { useState, type FormEvent } from "react";
+import { BOARDS, CLASSES, MEDIUMS, type Profile } from "./profile";
+
+type ChoiceProps<T> = {
+  legend: string;
+  name: string;
+  options: readonly { value: T; label: string }[];
+  value: T | undefined;
+  onPick: (value: T) => void;
+};
+
+function Choice<T extends string | number>(props: ChoiceProps<T>) {
+  return (
+    <fieldset>
+      <legend>{props.legend}</legend>
+      <div className="row">
+        {props.options.map((option) => (
+          <label key={option.value} className="choice">
+            <input
+              type="radio"
+              name={props.name}
+              checked={props.value === option.value}
+              onChange={() => props.onPick(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+type Props = { initial: Profile | null; onDone: (profile: Profile) => void };
+
+export function Onboarding({ initial, onDone }: Props) {
+  const [draft, setDraft] = useState<Partial<Profile>>(initial ?? {});
+  const { class_level, board, medium } = draft;
+  const complete = class_level && board && medium;
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (complete) onDone({ class_level, board, medium });
+  }
+
+  return (
+    <form className="stack" onSubmit={onSubmit}>
+      <h2>మీ గురించి చెప్పండి · About your studies</h2>
+      <Choice
+        legend="మీ తరగతి · Your class"
+        name="class"
+        options={CLASSES}
+        value={class_level}
+        onPick={(value) => setDraft({ ...draft, class_level: value })}
+      />
+      <Choice
+        legend="మీ బోర్డు · Your board"
+        name="board"
+        options={BOARDS}
+        value={board}
+        onPick={(value) => setDraft({ ...draft, board: value })}
+      />
+      <Choice
+        legend="వివరణ భాష · Explanation language"
+        name="medium"
+        options={MEDIUMS}
+        value={medium}
+        onPick={(value) => setDraft({ ...draft, medium: value })}
+      />
+      <p>No name or phone number needed. These answers stay in this browser.</p>
+      <button type="submit" className="mic" disabled={!complete}>
+        మొదలుపెట్టండి · Start
+      </button>
+    </form>
+  );
+}

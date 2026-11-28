@@ -33,8 +33,8 @@ Not used: Next.js, Tailwind, a database, Redis, Celery. One screen and fixed con
 | Service | one, named `app` |
 | Ports | `"3000:8000"` |
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port 8000` |
-| Variables | none. No `env_file` |
-| `.env.example` | a comment only |
+| Variables | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, all optional. No `env_file` |
+| `.env.example` | the three variables with placeholders |
 
 CI confirms that each digest covers amd64 and arm64.
 

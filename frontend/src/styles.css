@@ -118,3 +118,83 @@ footer {
   font-size: 1rem;
   color: #475569;
 }
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+fieldset {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none; /* beats `form input`, which stretches text boxes */
+  min-width: 0;
+  min-height: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.choice:has(input:checked) {
+  border-color: #1d4ed8;
+  background: #e0e7ff;
+}
+
+select {
+  min-height: 48px;
+  font: inherit;
+  border-radius: 10px;
+  border: 2px solid #1d4ed8;
+  padding: 0.5rem;
+  background: #fff;
+  color: inherit;
+}
+
+select:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: #1d4ed8;
+  color: #fff;
+  font-weight: 700;
+}
+
+.options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.options button {
+  text-align: left;
+}
+
+.badge {
+  display: inline-block;
+  background: #fef3c7;
+  border-radius: 8px;
+  padding: 0.25rem 0.6rem;
+  font-weight: 600;
+}

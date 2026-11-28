@@ -1,6 +1,6 @@
 # Bolo Tutor
 
-A voice-first physics tutor for Telugu-speaking students. A student asks a doubt by voice, hears a short answer, and then answers a check question by voice.
+A voice-first tutor for Class 9 and 10 students who think in Telugu. A student asks a doubt by voice, hears a short answer, and then answers questions by voice.
 
 Entry for the Scaler x Wispr Flow "India Runs on Voice" hackathon, theme: inclusive education.
 
@@ -18,13 +18,31 @@ Open <http://localhost:3000> in **Chrome**. No `.env` file and no API keys are n
 
 ## What it does
 
-1. Tap the mic and ask, for example "న్యూటన్ రెండో నియమం అంటే ఏంటి".
-2. The app plays three short steps and one everyday example in Telugu.
-3. It asks a check question. Answer by voice, for example "ఐదు".
-4. A wrong answer gets one hint and one retry, then the solution.
-5. Missed topics come back for revision after 1, 3 and 7 days.
+First it asks the class, board and explanation language. It asks no name or phone number.
 
-The chapter is Class 9 Physics, Force and Laws of Motion, with 12 topics. A question outside the chapter is refused. All explanations are pre-written and their audio is generated ahead of time. The app does not generate answers.
+**Learn**
+
+1. Tap the mic and ask, for example "న్యూటన్ రెండో నియమం అంటే ఏంటి".
+2. For a reviewed lesson, the app plays three steps and an example in Telugu.
+3. It asks a check question. A wrong answer gets one hint and one retry, then the solution.
+4. Missed topics come back for revision after 1, 3 and 7 days.
+
+**Quiz**
+
+- A spoken quiz of 12 questions with a score and a list of topics to revise.
+- With a key set, a multiple-choice quiz on any school subject and topic. Answer by voice.
+
+## What needs a key
+
+| Feature | No key | Key set |
+|---|---|---|
+| 12 reviewed physics lessons and the spoken quiz | yes | yes |
+| Explaining other school topics | shows "key not set" | AI answer |
+| Quiz on any subject and topic | shows "key not set" | AI quiz |
+
+The reviewed lessons are Class 9, Force and Laws of Motion. They are pre-written, and their audio is generated ahead of time.
+
+AI answers and AI quizzes are **not** checked against a textbook and can be wrong. The screen says so. Generated text is read aloud only if the browser has a voice for the chosen language.
 
 ## How it works
 
@@ -34,6 +52,7 @@ The chapter is Class 9 Physics, Force and Laws of Motion, with 12 topics. A ques
 | React and TypeScript (`frontend/`) | The voice loop and screen |
 | FastAPI (`backend/app/`) | Matches a doubt to a topic and grades the reply |
 | `content/force-and-motion.json` | Lessons, questions, accepted answers |
+| `backend/app/ai.py`, `llm.py` | Optional AI answers and quizzes, schema-checked |
 | `content/audio/` | Telugu clips, generated ahead of time |
 
 Docker builds the web app and serves it, the API and the clips from one container.
@@ -44,11 +63,20 @@ Matching is a hand-written list of Telugu and English phrases per topic. It is p
 
 - The browser sends microphone audio to its vendor's speech service.
 - This app's server receives text only. Its code does not log or store the text of a question or answer.
-- There are no accounts. Weak topics are stored in the browser.
+- With a key set, a question outside the reviewed lessons is sent to the AI provider, with the class, board and language.
+- There are no accounts. The profile and weak topics are stored in the browser.
 
 ## Environment variables
 
-None. See `.env.example`.
+All optional. Copy `.env.example` to `.env` and set all three to turn on AI features.
+
+| Variable | Meaning |
+|---|---|
+| `LLM_BASE_URL` | Base URL of an OpenAI-compatible chat API |
+| `LLM_API_KEY` | Its key |
+| `LLM_MODEL` | Model name |
+
+The app allows 10 AI requests a minute per address and 500 a day in total.
 
 ## Develop
 

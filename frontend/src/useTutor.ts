@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { api, type Pack } from "./api";
+import { api, ApiError, type Pack } from "./api";
 import { play } from "./audio";
+import type { Profile } from "./profile";
 import { record, today } from "./progress";
+import { speak } from "./speak";
 import { listen } from "./speech";
 import { initialState, reducer, type CardView } from "./tutor";
 
@@ -9,10 +11,8 @@ const DOUBT_SILENCE_MS = 6000;
 const ANSWER_SILENCE_MS = 10000; // longer, so the student can work out a sum
 
 /** Runs the voice loop. Every student action cancels whatever was running before it. */
-export function useTutor() {
+export function useTutor(pack: Pack, profile: Profile) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [pack, setPack] = useState<Pack | null>(null);
-  const [packFailed, setPackFailed] = useState(false);
   const [interim, setInterim] = useState("");
   const running = useRef<AbortController | null>(null);
 
@@ -25,14 +25,8 @@ export function useTutor() {
 
   useEffect(() => () => running.current?.abort(), []);
 
-  const loadPack = useCallback(() => {
-    setPackFailed(false);
-    api.pack(new AbortController().signal).then(setPack, () => setPackFailed(true));
-  }, []);
-  useEffect(loadPack, [loadPack]);
-
   const say = (keys: string[], signal: AbortSignal) =>
-    play(keys.flatMap((key) => pack?.phrases[key]?.clip ?? []), signal);
+    play(keys.flatMap((key) => pack.phrases[key]?.clip ?? []), signal);
 
   async function grade(card: CardView, text: string, attempt: 1 | 2, signal: AbortSignal) {
     dispatch({ type: "heard", text });
@@ -88,13 +82,20 @@ export function useTutor() {
   async function solveDoubt(text: string, signal: AbortSignal) {
     dispatch({ type: "heard", text });
     try {
-      const result = await api.ask(text, signal);
+      const result = await api.ask(text, profile, signal);
       if (signal.aborted) return;
       dispatch({ type: "asked", result });
       if (result.card) await teach(result.card, signal);
-      else await say([result.status === "ambiguous" ? "did_you_mean" : "out_of_chapter"], signal);
-    } catch {
-      if (!signal.aborted) dispatch({ type: "failed" });
+      else if (result.generated) {
+        const { steps, example } = result.generated;
+        await speak([...steps, example].join(" "), profile.medium, signal);
+      } else if (!result.ai_failed) {
+        await say([result.status === "ambiguous" ? "did_you_mean" : "out_of_chapter"], signal);
+      }
+    } catch (error) {
+      if (!signal.aborted) {
+        dispatch({ type: "failed", busy: error instanceof ApiError && error.status === 429 });
+      }
     }
   }
 
@@ -113,10 +114,7 @@ export function useTutor() {
 
   return {
     state,
-    pack,
-    packFailed,
     interim,
-    loadPack,
     pressMic() {
       if (state.card && awaitingAnswer) {
         void answerByVoice(state.card, state.attempt, begin());
