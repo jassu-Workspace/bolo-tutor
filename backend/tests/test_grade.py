@@ -41,6 +41,7 @@ def test_accepts_five_in_any_form(said):
         ("one hundred", [1, 100]),
         ("పన్నెండు", [12]),
         ("no number here", []),
+        ("రండు", [2]),  # how Whisper spelled "రెండు" in a real call
     ],
 )
 def test_extract_numbers(said, numbers):

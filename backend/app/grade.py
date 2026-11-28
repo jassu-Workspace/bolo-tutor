@@ -12,7 +12,7 @@ MAX_ATTEMPTS = 2
 _NUMBER_ROWS = [
     (0, "zero సున్నా సున్న జీరో sunna"),
     (1, "one వన్ ఒకటి okati"),
-    (2, "two టూ రెండు rendu"),
+    (2, "two టూ రెండు రండు rendu"),
     (3, "three త్రీ మూడు moodu mudu"),
     (4, "four ఫోర్ నాలుగు nalugu naalugu"),
     (5, "five ఫైవ్ ఐదు అయిదు aidu ayidu"),

@@ -12,7 +12,7 @@ _LETTERS = {"a": 0, "ఏ": 0, "b": 1, "బీ": 1, "బి": 1, "c": 2, "సీ"
 _POSITIONS = {
     word: index
     for index, words in enumerate(
-        ["first మొదటి ఫస్ట్ ఒకటో", "second రెండో రెండవ సెకండ్", "third మూడో మూడవ థర్డ్",
+        ["first మొదటి ఫస్ట్ ఒకటో", "second రెండో రండో రెండవ సెకండ్", "third మూడో మూడవ థర్డ్",
          "fourth నాలుగో నాలుగవ ఫోర్త్"]
     )
     for word in words.split()

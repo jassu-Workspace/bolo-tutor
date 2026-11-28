@@ -21,6 +21,7 @@ NUMBERS = ["5", "10", "2", "20"]
         ("రెండు", 1),
         ("second one", 1),
         ("మూడో ఆప్షన్", 2),
+        ("రండో ఆప్షన్", 1),
         ("four", 3),
         ("photosynthesis", None),
         ("it is a cell", None),
