@@ -3,3 +3,8 @@ services:
     build: .
     ports:
       - "3000:8000"
+    environment:
+      # All optional. Empty means AI features show "key not set".
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}

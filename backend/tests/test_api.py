@@ -52,7 +52,13 @@ def test_ambiguous_doubt_suggests_two_cards():
 
 def test_out_of_chapter_doubt_is_refused():
     body = ask("కిరణజన్య సంయోగక్రియ అంటే ఏంటి").json()
-    assert body == {"status": "out_of_scope", "card": None, "suggestions": []}
+    assert body == {
+        "status": "out_of_scope",
+        "card": None,
+        "suggestions": [],
+        "generated": None,
+        "ai_failed": False,
+    }
 
 
 @pytest.mark.parametrize("transcript", ["", "a" * 501])

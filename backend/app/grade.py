@@ -63,7 +63,7 @@ def extract_numbers(text: str) -> list[float]:
     return numbers
 
 
-def _says(said: str, word: str) -> bool:
+def says(said: str, word: str) -> bool:
     word = normalize(word)
     if word.isascii():  # whole word, so "no" does not match "normal"
         return f" {word} " in f" {said} "
@@ -81,7 +81,7 @@ def grade(check: Check, transcript: str, attempt: int) -> Verdict:
         correct = numbers[-1] == check.number  # the last number spoken is the answer
     else:
         # shortcut: "not forward, backward" passes either way. Add reject words if testers hit it.
-        correct = any(_says(said, word) for word in check.accept)
+        correct = any(says(said, word) for word in check.accept)
     if correct:
         return "correct"
     return "retry" if attempt < MAX_ATTEMPTS else "reveal"

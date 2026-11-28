@@ -1,13 +1,20 @@
+import logging
+import os
+from functools import partial
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.ai import Ask, Explanation, Profile, Subject, explain, make_quiz
 from app.content import PACK_PATH, Card, Line, load_pack
 from app.grade import Verdict, grade
+from app.limits import RateLimiter
+from app.llm import LLMError, complete, settings_from_env
 from app.match import match
+from app.quiz import QuizStore, grade_choice
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "frontend" / "dist"
@@ -27,6 +34,20 @@ SECURITY_HEADERS = {
 
 PACK = load_pack(PACK_PATH)  # fails at startup if the content is invalid
 CARDS = {card.id: card for card in PACK.cards}
+DEFAULT_PROFILE = Profile(class_level=9, board="other", medium="te")
+
+LLM_SETTINGS = settings_from_env(os.environ)
+limiter = RateLimiter()
+quizzes = QuizStore()
+log = logging.getLogger("bolo")
+
+
+def get_model() -> Ask | None:
+    """The model call, or None when no key is set."""
+    return partial(complete, LLM_SETTINGS) if LLM_SETTINGS else None
+
+
+Model = Annotated[Ask | None, Depends(get_model)]
 
 
 class LineView(BaseModel):
@@ -57,17 +78,21 @@ class PackView(BaseModel):
     chapter: str
     phrases: dict[str, LineView]
     cards: list[CardRef]
+    ai: Literal["ready", "key not set"]
 
 
 class AskBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     transcript: str = Field(min_length=1, max_length=MAX_TRANSCRIPT)
+    profile: Profile = DEFAULT_PROFILE
 
 
 class AskResult(BaseModel):
-    status: Literal["answer", "ambiguous", "out_of_scope"]
-    card: CardView | None
-    suggestions: list[CardRef]
+    status: Literal["answer", "ambiguous", "out_of_scope", "generated"]
+    card: CardView | None = None
+    suggestions: list[CardRef] = []
+    generated: Explanation | None = None  # AI text, not from a reviewed lesson
+    ai_failed: bool = False
 
 
 class CheckBody(BaseModel):
@@ -79,6 +104,45 @@ class CheckBody(BaseModel):
 
 class CheckResult(BaseModel):
     verdict: Verdict
+
+
+class QuizBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject: Subject
+    topic: str = Field(min_length=1, max_length=200)
+    count: int = Field(default=5, ge=1, le=10)
+    profile: Profile
+
+
+class QuizQuestionView(BaseModel):
+    question: str
+    options: list[str]
+
+
+class QuizView(BaseModel):
+    quiz_id: str
+    questions: list[QuizQuestionView]
+
+
+class QuizAnswerBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quiz_id: str = Field(min_length=1, max_length=64)
+    index: int = Field(ge=0, le=9)
+    transcript: str | None = Field(default=None, min_length=1, max_length=MAX_TRANSCRIPT)
+    choice: int | None = Field(default=None, ge=0, le=3)
+
+    @model_validator(mode="after")
+    def exactly_one_reply(self) -> "QuizAnswerBody":
+        if (self.transcript is None) == (self.choice is None):
+            raise ValueError("send either transcript or choice")
+        return self
+
+
+class QuizAnswerResult(BaseModel):
+    verdict: Literal["correct", "wrong", "unclear"]
+    chosen: int | None = None
+    answer: int | None = None
+    why: str | None = None
 
 
 def line_view(line: Line) -> LineView:
@@ -102,6 +166,12 @@ def card_view(card: Card) -> CardView:
             solution=line_view(card.check.solution),
         ),
     )
+
+
+def spend_model_call(request: Request) -> None:
+    caller = request.client.host if request.client else "unknown"
+    if not limiter.allow(caller):
+        raise HTTPException(status_code=429, detail="Too many AI requests. Wait a minute.")
 
 
 def find_card(card_id: str) -> Card:
@@ -132,8 +202,9 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/pack")
-def pack() -> PackView:
+def pack(model: Model) -> PackView:
     return PackView(
+        ai="ready" if model else "key not set",
         chapter=PACK.chapter,
         phrases={key: line_view(line) for key, line in PACK.phrases.items()},
         cards=[card_ref(card) for card in PACK.cards],
@@ -146,12 +217,56 @@ def read_card(card_id: str) -> CardView:
 
 
 @app.post("/api/ask")
-def ask(body: AskBody) -> AskResult:
+def ask(body: AskBody, request: Request, model: Model) -> AskResult:
     result = match(body.transcript, PACK.cards)
     found = [CARDS[card_id] for card_id in result.card_ids]
-    if result.status == "answer":
-        return AskResult(status=result.status, card=card_view(found[0]), suggestions=[])
-    return AskResult(status=result.status, card=None, suggestions=[card_ref(c) for c in found])
+    if result.status == "answer":  # a reviewed lesson always wins over the model
+        return AskResult(status="answer", card=card_view(found[0]))
+    suggestions = [card_ref(card) for card in found]
+    if model is None:
+        return AskResult(status=result.status, suggestions=suggestions)
+    spend_model_call(request)
+    try:
+        answer = explain(body.transcript, body.profile, model)
+    except LLMError as error:
+        log.warning("explain failed: %s", error)
+        return AskResult(status=result.status, suggestions=suggestions, ai_failed=True)
+    if answer is None:
+        return AskResult(status="out_of_scope")
+    return AskResult(status="generated", generated=answer, suggestions=suggestions)
+
+
+@app.post("/api/quiz")
+def new_quiz(body: QuizBody, request: Request, model: Model) -> QuizView:
+    if model is None:
+        raise HTTPException(status_code=503, detail="key not set")
+    spend_model_call(request)
+    try:
+        questions = make_quiz(body.subject, body.topic, body.profile, body.count, model)
+    except LLMError as error:
+        log.warning("quiz failed: %s", error)
+        raise HTTPException(status_code=502, detail="The quiz could not be made.") from None
+    if questions is None:
+        raise HTTPException(status_code=422, detail="That is not a school topic.")
+    return QuizView(
+        quiz_id=quizzes.add(questions),
+        questions=[QuizQuestionView(question=q.question, options=q.options) for q in questions],
+    )
+
+
+@app.post("/api/quiz/answer")
+def answer_quiz(body: QuizAnswerBody) -> QuizAnswerResult:
+    questions = quizzes.get(body.quiz_id)
+    if questions is None or body.index >= len(questions):
+        raise HTTPException(status_code=404, detail="Unknown quiz")
+    question = questions[body.index]
+    chosen = body.choice
+    if chosen is None:
+        chosen = grade_choice(body.transcript or "", question.options)
+    if chosen is None:
+        return QuizAnswerResult(verdict="unclear")
+    verdict = "correct" if chosen == question.answer else "wrong"
+    return QuizAnswerResult(verdict=verdict, chosen=chosen, answer=question.answer, why=question.why)
 
 
 @app.post("/api/check")

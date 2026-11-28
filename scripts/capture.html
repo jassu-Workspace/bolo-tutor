@@ -85,10 +85,10 @@ function build(name, prompts) {
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
+        const { transcript, confidence } = event.results[0][0];
         said.textContent = transcript;
         const browser = navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
-        results[index] = { transcript, ...fields, lang: recognition.lang, browser };
+        results[index] = { transcript, confidence, ...fields, lang: recognition.lang, browser };
         out.value = JSON.stringify(results.filter(Boolean), null, 2);
       };
       recognition.onerror = (event) => { statusEl.textContent = "Error: " + event.error; };
