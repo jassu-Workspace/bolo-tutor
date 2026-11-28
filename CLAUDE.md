@@ -46,6 +46,8 @@ One container: FastAPI serves the built React app, the JSON API and the audio cl
 - Clip file names are hashes of `speak`. `backend/tests/test_clips.py` fails when clips and content differ.
 - `match.py` scores alias phrases. An alias must start a word. Score 3 or more with one winner answers; otherwise it suggests or refuses.
 - Optional AI: `llm.py` (OpenAI-compatible, stdlib, no redirects), `ai.py` (prompts and schemas), `limits.py`. Model output is untrusted: validate it and render plain text. A reviewed lesson always wins over the model. Tests inject `get_model`; never call a real one.
+- Speech: `speech.py` (transcription and WAV speech on the same API and key). The web records with `recorder.ts` only when the pack says `stt` is ready, and falls back to the browser. Server voice is used for English only.
+- `scripts/groq_smoke.py` spends real quota. Run it only when the user asks.
 - `quiz.py` maps a spoken reply to an option and holds answer keys server-side.
 - Web: `App.tsx` holds the pack and profile; `Learn.tsx` with `useTutor.ts`, `Quiz.tsx` with `useQuiz.ts`. `quizRun.ts` is the quiz reducer.
 - `grade.py` grades numbers (digits and English or Telugu words; the last number counts) or keywords.

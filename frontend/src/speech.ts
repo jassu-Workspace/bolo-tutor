@@ -1,4 +1,6 @@
+import { api } from "./api";
 import type { Profile } from "./profile";
+import { canRecord, record } from "./recorder";
 import type { SpeechFailure } from "./tutor";
 
 export type Heard = { ok: true; text: string } | { ok: false; reason: SpeechFailure | "aborted" };
@@ -44,12 +46,31 @@ export type ListenOptions = {
   signal: AbortSignal;
   medium: Profile["medium"];
   silenceMs: number;
+  cloud?: boolean; // the server can transcribe recordings
   onInterim?: (text: string) => void;
 };
 
-export function listen(options: ListenOptions): Promise<Heard> {
+export async function listen(options: ListenOptions): Promise<Heard> {
+  const { signal, medium, silenceMs, cloud } = options;
+  if (!window.isSecureContext) return { ok: false, reason: "insecure" };
+  if (cloud && canRecord()) {
+    const recording = await record(signal, silenceMs);
+    if (!recording.ok && recording.reason !== "unsupported") return recording;
+    if (recording.ok) {
+      try {
+        const text = await api.transcribe(recording.audio, medium, signal);
+        return text ? { ok: true, text } : { ok: false, reason: "no-speech" };
+      } catch {
+        if (signal.aborted) return { ok: false, reason: "aborted" };
+      }
+    }
+    // The server could not transcribe: the student speaks once more to the browser.
+  }
+  return listenInBrowser(options);
+}
+
+function listenInBrowser(options: ListenOptions): Promise<Heard> {
   const { signal, medium, silenceMs, onInterim } = options;
-  if (!window.isSecureContext) return Promise.resolve({ ok: false, reason: "insecure" });
   const Class = recognitionClass();
   if (!Class) return Promise.resolve({ ok: false, reason: "unsupported" });
   if (signal.aborted) return Promise.resolve({ ok: false, reason: "aborted" });

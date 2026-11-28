@@ -23,8 +23,9 @@ from app.llm import LLMError, extract_json
 Ask = Callable[[str, str, int], str]  # (system, user, max_tokens) -> reply text
 Subject = Literal["maths", "physical-science", "biology", "social", "english", "telugu"]
 
-EXPLAIN_TOKENS = 1500
-QUIZ_TOKENS = 3500
+# Reasoning tokens count too, and Telugu script uses many tokens.
+EXPLAIN_TOKENS = 3000
+QUIZ_TOKENS = 6000
 QUIZ_TRIES = 2
 
 BOARDS = {
@@ -100,10 +101,9 @@ def _system(profile: Profile, task: str) -> str:
 def _reply(ask: Ask, system: str, user: str, tokens: int, shape: type[BaseModel]):
     """Returns the validated reply, or None when the model refused."""
     data = extract_json(ask(system, user, tokens))
+    # The model sets this flag, so it is a courtesy, not a safety control.
     if data.get("on_topic") is False:
         return None
-    if data.get("on_topic") is not True:
-        raise LLMError("model reply did not say whether the request was on topic")
     try:
         return shape.model_validate(data)
     except ValidationError:

@@ -44,7 +44,8 @@ def test_copying_the_example_file_leaves_ai_off():
     path = Path(__file__).resolve().parents[2] / ".env.example"
     lines = path.read_text(encoding="utf-8").splitlines()
     example = dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
-    assert set(example) == set(ENV)  # the file still lists every variable
+    optional = {"LLM_REASONING_EFFORT", "STT_MODEL", "TTS_MODEL"}
+    assert set(example) == set(ENV) | optional  # the file still lists every variable
     assert settings_from_env(example) is None
 
 

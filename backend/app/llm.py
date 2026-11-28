@@ -2,13 +2,15 @@
 
 import http.client
 import json
+import re
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 TIMEOUT_SECONDS = 15.0
-MAX_REPLY_BYTES = 200_000
+MAX_REPLY_BYTES = 5_000_000  # speech replies are WAV files
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 Transport = Callable[[str, dict[str, str], bytes, float], bytes]
@@ -23,6 +25,9 @@ class Settings:
     base_url: str
     api_key: str = field(repr=False)
     model: str
+    reasoning_effort: str = ""  # sent only when set, for reasoning models
+    stt_model: str = ""  # empty: the browser does speech recognition
+    tts_model: str = ""  # empty: saved clips and browser voices only
 
 
 def settings_from_env(env: Mapping[str, str]) -> Settings | None:
@@ -38,7 +43,14 @@ def settings_from_env(env: Mapping[str, str]) -> Settings | None:
     # The key travels in a header, so plain HTTP is allowed for a local model only.
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
         return None
-    return Settings(base_url.rstrip("/"), api_key, model)
+    effort, stt_model, tts_model = (
+        "" if "replace-with" in value else value
+        for value in (
+            env.get(name, "").strip()
+            for name in ("LLM_REASONING_EFFORT", "STT_MODEL", "TTS_MODEL")
+        )
+    )
+    return Settings(base_url.rstrip("/"), api_key, model, effort, stt_model, tts_model)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -46,10 +58,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # a redirect would carry the Authorization header to another host
 
 
+def _error_code(error: urllib.error.HTTPError) -> str:
+    """The provider's short error code, such as "model_terms_required". Nothing else."""
+    try:
+        code = str(json.loads(error.read(2000))["error"]["code"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    return code if re.fullmatch(r"[a-z0-9_]{1,60}", code) else ""
+
+
 def urllib_transport(url: str, headers: dict[str, str], body: bytes, timeout: float) -> bytes:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as response:
-        return response.read(MAX_REPLY_BYTES)
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as response:
+            return response.read(MAX_REPLY_BYTES)
+    except urllib.error.HTTPError as error:
+        raise LLMError(f"HTTP {error.code} {_error_code(error)}".strip()) from None
 
 
 def complete(
@@ -65,6 +89,8 @@ def complete(
         "max_tokens": max_tokens,
         "temperature": 0.2,
     }
+    if settings.reasoning_effort:
+        body["reasoning_effort"] = settings.reasoning_effort
     headers = {
         "Authorization": f"Bearer {settings.api_key}",
         "Content-Type": "application/json",

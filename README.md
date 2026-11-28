@@ -39,6 +39,8 @@ First it asks the class, board and explanation language. It asks no name or phon
 | 12 reviewed physics lessons and the spoken quiz | yes | yes |
 | Explaining other school topics | shows "key not set" | AI answer |
 | Quiz on any subject and topic | shows "key not set" | AI quiz |
+| Speech recognition | browser | AI transcription, with `STT_MODEL` |
+| Reading English AI text aloud | browser voice | AI voice, with `TTS_MODEL` |
 
 The reviewed lessons are Class 9, Force and Laws of Motion. They are pre-written, and their audio is generated ahead of time.
 
@@ -61,22 +63,29 @@ Matching is a hand-written list of Telugu and English phrases per topic. It is p
 
 ## Privacy
 
-- The browser sends microphone audio to its vendor's speech service.
-- This app's server receives text only. Its code does not log or store the text of a question or answer.
+- Without `STT_MODEL`, the browser sends microphone audio to its vendor's speech service, and this app's server receives text only.
+- With `STT_MODEL`, the recording goes through this app's server to the AI provider. If that fails, the browser's service is used.
+- With `TTS_MODEL`, English AI text is sent to the provider to be read aloud.
+- The server does not store or log audio, questions or answers.
 - With a key set, a question outside the reviewed lessons is sent to the AI provider, with the class, board and language.
 - There are no accounts. The profile and weak topics are stored in the browser.
 
 ## Environment variables
 
-All optional. Copy `.env.example` to `.env` and set all three to turn on AI features.
+All optional. Copy `.env.example` to `.env`. The first three turn on AI features.
 
 | Variable | Meaning |
 |---|---|
 | `LLM_BASE_URL` | Base URL of an OpenAI-compatible chat API |
 | `LLM_API_KEY` | Its key |
 | `LLM_MODEL` | Model name |
+| `LLM_REASONING_EFFORT` | Optional, for reasoning models |
+| `STT_MODEL` | Optional speech-to-text model on the same API |
+| `TTS_MODEL` | Optional text-to-speech model on the same API. English only on Groq |
 
-The app allows 10 AI requests a minute per address and 500 a day in total.
+The app allows 10 AI requests a minute per address and 500 a day in total, 20 recordings a minute and 1000 a day, and 90 spoken replies a day.
+
+Example for [Groq](https://console.groq.com/docs): base URL `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`, effort `low`, speech-to-text `whisper-large-v3`, text-to-speech `canopylabs/orpheus-v1-english`. `python scripts/groq_smoke.py` makes one real call for each.
 
 ## Develop
 

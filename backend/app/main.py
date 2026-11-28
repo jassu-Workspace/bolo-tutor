@@ -1,10 +1,12 @@
 import logging
 import os
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -15,17 +17,20 @@ from app.limits import RateLimiter
 from app.llm import LLMError, complete, settings_from_env
 from app.match import match
 from app.quiz import QuizStore, grade_choice
+from app.speech import AUDIO_TYPES, MAX_SPEECH_CHARS, speak, transcribe
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "frontend" / "dist"
 AUDIO_DIR = ROOT / "content" / "audio"
 MAX_BODY_BYTES = 8192
 MAX_TRANSCRIPT = 500
+MAX_AUDIO_BYTES = 1_000_000
+TRANSCRIBE_PATH = "/api/transcribe"
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-        "media-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+        "media-src 'self' blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -38,6 +43,8 @@ DEFAULT_PROFILE = Profile(class_level=9, board="other", medium="te")
 
 LLM_SETTINGS = settings_from_env(os.environ)
 limiter = RateLimiter()
+stt_limiter = RateLimiter(per_minute=20, per_day=1000)
+tts_limiter = RateLimiter(per_minute=10, per_day=90)  # free tiers allow about 100 a day
 quizzes = QuizStore()
 log = logging.getLogger("bolo")
 
@@ -48,6 +55,22 @@ def get_model() -> Ask | None:
 
 
 Model = Annotated[Ask | None, Depends(get_model)]
+
+
+def get_stt() -> Callable[[bytes, str, str], str] | None:
+    if LLM_SETTINGS and LLM_SETTINGS.stt_model:
+        return partial(transcribe, LLM_SETTINGS)
+    return None
+
+
+def get_tts() -> Callable[[str], bytes] | None:
+    if LLM_SETTINGS and LLM_SETTINGS.tts_model:
+        return partial(speak, LLM_SETTINGS)
+    return None
+
+
+Stt = Annotated[Callable[[bytes, str, str], str] | None, Depends(get_stt)]
+Tts = Annotated[Callable[[str], bytes] | None, Depends(get_tts)]
 
 
 class LineView(BaseModel):
@@ -79,6 +102,8 @@ class PackView(BaseModel):
     phrases: dict[str, LineView]
     cards: list[CardRef]
     ai: Literal["ready", "key not set"]
+    stt: Literal["ready", "key not set"]
+    tts: Literal["ready", "key not set"]
 
 
 class AskBody(BaseModel):
@@ -104,6 +129,15 @@ class CheckBody(BaseModel):
 
 class CheckResult(BaseModel):
     verdict: Verdict
+
+
+class TranscriptView(BaseModel):
+    text: str
+
+
+class SpeakBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=MAX_SPEECH_CHARS)
 
 
 class QuizBody(BaseModel):
@@ -168,9 +202,9 @@ def card_view(card: Card) -> CardView:
     )
 
 
-def spend_model_call(request: Request) -> None:
+def spend_model_call(request: Request, budget: RateLimiter | None = None) -> None:
     caller = request.client.host if request.client else "unknown"
-    if not limiter.allow(caller):
+    if not (budget or limiter).allow(caller):
         raise HTTPException(status_code=429, detail="Too many AI requests. Wait a minute.")
 
 
@@ -188,7 +222,8 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 async def guard(request: Request, call_next) -> Response:
     # shortcut: trusts Content-Length. Cap the stream too before exposing this to heavy traffic.
     length = request.headers.get("content-length", "0")
-    if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+    limit = MAX_AUDIO_BYTES if request.url.path == TRANSCRIBE_PATH else MAX_BODY_BYTES
+    if not length.isdigit() or int(length) > limit:
         response = Response(status_code=413)
     else:
         response = await call_next(request)
@@ -202,9 +237,11 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/pack")
-def pack(model: Model) -> PackView:
+def pack(model: Model, stt: Stt, tts: Tts) -> PackView:
     return PackView(
         ai="ready" if model else "key not set",
+        stt="ready" if stt else "key not set",
+        tts="ready" if tts else "key not set",
         chapter=PACK.chapter,
         phrases={key: line_view(line) for key, line in PACK.phrases.items()},
         cards=[card_ref(card) for card in PACK.cards],
@@ -275,6 +312,44 @@ def answer_quiz(body: QuizAnswerBody) -> QuizAnswerResult:
 def check_reply(body: CheckBody) -> CheckResult:
     card = find_card(body.card_id)
     return CheckResult(verdict=grade(card.check, body.transcript, body.attempt))
+
+
+@app.post(TRANSCRIBE_PATH)
+async def transcribe_audio(
+    request: Request, stt: Stt, lang: Literal["te", "en"] = "te"
+) -> TranscriptView:
+    if stt is None:
+        raise HTTPException(status_code=503, detail="key not set")
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in AUDIO_TYPES:
+        raise HTTPException(status_code=415, detail="Unsupported audio type")
+    audio = bytearray()
+    async for chunk in request.stream():  # a chunked upload has no length header
+        audio += chunk
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="Recording too long")
+    if not audio:
+        raise HTTPException(status_code=422, detail="Empty recording")
+    spend_model_call(request, stt_limiter)
+    try:
+        text = await run_in_threadpool(stt, bytes(audio), content_type, lang)
+    except LLMError as error:
+        log.warning("transcription failed: %s", error)
+        raise HTTPException(status_code=502, detail="Could not hear that.") from None
+    return TranscriptView(text=text)
+
+
+@app.post("/api/speak")
+def speak_text(body: SpeakBody, request: Request, tts: Tts) -> Response:
+    if tts is None:
+        raise HTTPException(status_code=503, detail="key not set")
+    spend_model_call(request, tts_limiter)
+    try:
+        audio = tts(body.text)
+    except LLMError as error:
+        log.warning("speech failed: %s", error)
+        raise HTTPException(status_code=502, detail="Could not speak that.") from None
+    return Response(content=audio, media_type="audio/wav")
 
 
 # Static files go last, so API routes match first.

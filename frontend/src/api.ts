@@ -6,6 +6,8 @@ export type Pack = {
   phrases: Record<string, LineView>;
   cards: CardRef[];
   ai: "ready" | "key not set";
+  stt: "ready" | "key not set";
+  tts: "ready" | "key not set";
 };
 export type GeneratedQuiz = {
   quiz_id: string;
@@ -52,7 +54,27 @@ async function request<T>(
   return (await response.json()) as T;
 }
 
+async function raw(path: string, signal: AbortSignal, type: string, body: Blob | string) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": type },
+    body,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
+  });
+  if (!response.ok) throw new ApiError(response.status, "");
+  return response;
+}
+
 export const api = {
+  transcribe: async (audio: Blob, lang: Profile["medium"], signal: AbortSignal) => {
+    const path = `/api/transcribe?lang=${lang}`;
+    const response = await raw(path, signal, audio.type || "audio/webm", audio);
+    return ((await response.json()) as { text: string }).text;
+  },
+  speak: async (text: string, signal: AbortSignal) => {
+    const body = JSON.stringify({ text });
+    return (await raw("/api/speak", signal, "application/json", body)).blob();
+  },
   pack: (signal: AbortSignal) => request<Pack>("/api/pack", signal),
   card: (id: string, signal: AbortSignal) =>
     request<CardView>(`/api/cards/${encodeURIComponent(id)}`, signal),

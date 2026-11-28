@@ -34,7 +34,7 @@ export function useQuiz(pack: Pack, profile: Profile) {
     const options = item.options?.map((text, i) => `${i + 1}. ${text}.`).join(" ") ?? "";
     const played = item.clip
       ? await play([item.clip], signal)
-      : await speak(`${item.question} ${options}`, profile.medium, signal);
+      : await speak(`${item.question} ${options}`, profile.medium, signal, pack.tts === "ready");
     // Without audio the student needs reading time, so they tap the mic themselves.
     if (played === "done") await answerByVoice(items, index, signal);
   }
@@ -67,7 +67,8 @@ export function useQuiz(pack: Pack, profile: Profile) {
         const answer = item.options?.[graded.answer] ?? "";
         const correct = graded.verdict === "correct";
         dispatch({ type: "graded", correct, answer, why: graded.why ?? "" });
-        await speak(`${answer}. ${graded.why ?? ""}`, profile.medium, signal);
+        const line = `${answer}. ${graded.why ?? ""}`;
+        await speak(line, profile.medium, signal, pack.tts === "ready");
       }
     } catch {
       if (!signal.aborted) dispatch({ type: "problem", notice: "server" });
@@ -81,6 +82,7 @@ export function useQuiz(pack: Pack, profile: Profile) {
     const heard = await listen({
       signal,
       medium: profile.medium,
+      cloud: pack.stt === "ready",
       silenceMs: ANSWER_SILENCE_MS,
       onInterim: setInterim,
     });

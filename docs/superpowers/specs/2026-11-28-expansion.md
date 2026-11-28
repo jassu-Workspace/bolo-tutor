@@ -23,6 +23,7 @@ Open topics need a generative model, and a model needs a key. The portal rules r
 - Classes 9 and 10 have no streams. Ask class, board (AP SSC, TS SSC, CBSE, other) and medium (Telugu, English). Never ask for a name, school or phone number. Store in the browser.
 - A reviewed lesson always wins over an AI answer. A tie between lessons offers those lessons. A single weak match goes to the model.
 - Speech recognition follows the medium: `te-IN` or `en-IN`.
+- With `STT_MODEL`, the app records and the server transcribes. With `TTS_MODEL`, English AI text is spoken by the server. Telugu keeps saved clips and browser voices, because Groq has no Telugu voice.
 - Placeholder values from `.env.example` count as no key.
 - AI client: OpenAI-compatible chat endpoint, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. Standard library only. Redirects are refused so the key cannot follow them.
 - Model output is untrusted: schema-validated, length-capped, shown as plain text. No tools.

@@ -60,6 +60,7 @@ export function useTutor(pack: Pack, profile: Profile) {
     const heard = await listen({
       signal,
       medium: profile.medium,
+      cloud: pack.stt === "ready",
       silenceMs: ANSWER_SILENCE_MS,
       onInterim: setInterim,
     });
@@ -93,7 +94,7 @@ export function useTutor(pack: Pack, profile: Profile) {
       if (result.card) await teach(result.card, signal);
       else if (result.generated) {
         const { steps, example } = result.generated;
-        await speak([...steps, example].join(" "), profile.medium, signal);
+        await speak([...steps, example].join(" "), profile.medium, signal, pack.tts === "ready");
       } else if (!result.ai_failed) {
         await say([result.status === "ambiguous" ? "did_you_mean" : "out_of_chapter"], signal);
       }
@@ -110,6 +111,7 @@ export function useTutor(pack: Pack, profile: Profile) {
     const heard = await listen({
       signal,
       medium: profile.medium,
+      cloud: pack.stt === "ready",
       silenceMs: DOUBT_SILENCE_MS,
       onInterim: setInterim,
     });
