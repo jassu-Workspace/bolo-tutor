@@ -84,9 +84,22 @@ def test_model_refusal_stays_a_refusal():
 
 def test_model_failure_keeps_the_screen_working():
     use_model(LLMError("down"))
+    body = ask_api(OFF_PACK).json()
+    assert (body["status"], body["ai_failed"]) == ("out_of_scope", True)
+
+
+def test_a_doubt_between_lessons_offers_the_lessons_not_the_model():
+    calls = use_model()
     body = ask_api("force").json()
-    assert (body["status"], body["ai_failed"]) == ("ambiguous", True)
-    assert body["suggestions"]
+    assert (body["status"], len(body["suggestions"])) == ("ambiguous", 2)
+    assert calls == []
+
+
+def test_a_word_shared_with_another_subject_goes_to_the_model():
+    use_model(EXPLANATION)
+    body = ask_api("chemical reaction ante enti").json()
+    assert body["status"] == "generated"
+    assert [s["id"] for s in body["suggestions"]] == ["action-reaction"]
 
 
 def test_ai_requests_are_rate_limited(monkeypatch):

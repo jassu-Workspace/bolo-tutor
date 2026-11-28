@@ -57,7 +57,12 @@ export function useTutor(pack: Pack, profile: Profile) {
     if (signal.aborted) return;
     setInterim("");
     dispatch({ type: "answerListen" });
-    const heard = await listen({ signal, silenceMs: ANSWER_SILENCE_MS, onInterim: setInterim });
+    const heard = await listen({
+      signal,
+      medium: profile.medium,
+      silenceMs: ANSWER_SILENCE_MS,
+      onInterim: setInterim,
+    });
     if (signal.aborted) return;
     if (heard.ok) return grade(card, heard.text, attempt, signal);
     if (heard.reason === "aborted") return;
@@ -102,7 +107,12 @@ export function useTutor(pack: Pack, profile: Profile) {
   async function askByVoice() {
     const signal = begin();
     dispatch({ type: "listen" });
-    const heard = await listen({ signal, silenceMs: DOUBT_SILENCE_MS, onInterim: setInterim });
+    const heard = await listen({
+      signal,
+      medium: profile.medium,
+      silenceMs: DOUBT_SILENCE_MS,
+      onInterim: setInterim,
+    });
     if (signal.aborted) return;
     if (heard.ok) return solveDoubt(heard.text, signal);
     if (heard.reason === "aborted") return;

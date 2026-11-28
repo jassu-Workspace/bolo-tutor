@@ -21,7 +21,9 @@ Open topics need a generative model, and a model needs a key. The portal rules r
 ## Decisions
 
 - Classes 9 and 10 have no streams. Ask class, board (AP SSC, TS SSC, CBSE, other) and medium (Telugu, English). Never ask for a name, school or phone number. Store in the browser.
-- A reviewed lesson always wins over an AI answer.
+- A reviewed lesson always wins over an AI answer. A tie between lessons offers those lessons. A single weak match goes to the model.
+- Speech recognition follows the medium: `te-IN` or `en-IN`.
+- Placeholder values from `.env.example` count as no key.
 - AI client: OpenAI-compatible chat endpoint, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. Standard library only. Redirects are refused so the key cannot follow them.
 - Model output is untrusted: schema-validated, length-capped, shown as plain text. No tools.
 - Quiz answer keys stay on the server, in memory, for 30 minutes, 200 quizzes at most.

@@ -78,7 +78,12 @@ export function useQuiz(pack: Pack, profile: Profile) {
     if (signal.aborted) return;
     setInterim("");
     dispatch({ type: "listen" });
-    const heard = await listen({ signal, silenceMs: ANSWER_SILENCE_MS, onInterim: setInterim });
+    const heard = await listen({
+      signal,
+      medium: profile.medium,
+      silenceMs: ANSWER_SILENCE_MS,
+      onInterim: setInterim,
+    });
     if (signal.aborted) return;
     if (heard.ok) return submit(items, index, { transcript: heard.text }, signal);
     if (heard.reason !== "aborted") dispatch({ type: "problem", notice: heard.reason });

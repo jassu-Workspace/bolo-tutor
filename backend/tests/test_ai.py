@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +38,22 @@ def test_ai_is_on_with_all_variables():
 def test_key_is_never_sent_over_plain_http_to_a_remote_host():
     assert settings_from_env({**ENV, "LLM_BASE_URL": "http://example.test/v1"}) is None
     assert settings_from_env({**ENV, "LLM_BASE_URL": "http://localhost:11434/v1"}) is not None
+
+
+def test_copying_the_example_file_leaves_ai_off():
+    path = Path(__file__).resolve().parents[2] / ".env.example"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    example = dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+    assert set(example) == set(ENV)  # the file still lists every variable
+    assert settings_from_env(example) is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"LLM_API_KEY": "replace-with-your-key"}, {"LLM_BASE_URL": "https://your-provider.example/v1"}],
+)
+def test_one_placeholder_is_enough_to_stay_off(change):
+    assert settings_from_env({**ENV, **change}) is None
 
 
 def test_settings_repr_hides_the_key():

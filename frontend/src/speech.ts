@@ -1,3 +1,4 @@
+import type { Profile } from "./profile";
 import type { SpeechFailure } from "./tutor";
 
 export type Heard = { ok: true; text: string } | { ok: false; reason: SpeechFailure | "aborted" };
@@ -27,8 +28,12 @@ const FAILURES: Record<string, SpeechFailure | "aborted"> = {
   aborted: "aborted",
 };
 
-export const LANGUAGE = "te-IN";
 const MAX_TRANSCRIPT = 500;
+
+/** Telugu medium also covers English words mixed into Telugu speech. */
+export function recognitionLanguage(medium: Profile["medium"]): string {
+  return medium === "en" ? "en-IN" : "te-IN";
+}
 
 function recognitionClass(): RecognitionClass | undefined {
   const host = window as unknown as Record<string, RecognitionClass | undefined>;
@@ -37,11 +42,13 @@ function recognitionClass(): RecognitionClass | undefined {
 
 export type ListenOptions = {
   signal: AbortSignal;
+  medium: Profile["medium"];
   silenceMs: number;
   onInterim?: (text: string) => void;
 };
 
-export function listen({ signal, silenceMs, onInterim }: ListenOptions): Promise<Heard> {
+export function listen(options: ListenOptions): Promise<Heard> {
+  const { signal, medium, silenceMs, onInterim } = options;
   if (!window.isSecureContext) return Promise.resolve({ ok: false, reason: "insecure" });
   const Class = recognitionClass();
   if (!Class) return Promise.resolve({ ok: false, reason: "unsupported" });
@@ -49,7 +56,7 @@ export function listen({ signal, silenceMs, onInterim }: ListenOptions): Promise
 
   return new Promise((resolve) => {
     const recognition = new Class();
-    recognition.lang = LANGUAGE;
+    recognition.lang = recognitionLanguage(medium);
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;

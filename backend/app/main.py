@@ -223,7 +223,9 @@ def ask(body: AskBody, request: Request, model: Model) -> AskResult:
     if result.status == "answer":  # a reviewed lesson always wins over the model
         return AskResult(status="answer", card=card_view(found[0]))
     suggestions = [card_ref(card) for card in found]
-    if model is None:
+    # A tie between lessons offers those lessons. One weak match is often a word shared with
+    # another subject ("chemical reaction"), so that goes to the model.
+    if model is None or len(suggestions) > 1:
         return AskResult(status=result.status, suggestions=suggestions)
     spend_model_call(request)
     try:

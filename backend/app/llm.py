@@ -32,6 +32,9 @@ def settings_from_env(env: Mapping[str, str]) -> Settings | None:
     if not (base_url and api_key and model):
         return None
     parts = urlsplit(base_url)
+    # A copied .env.example must behave like no key at all.
+    if "replace-with" in api_key + model or (parts.hostname or "").endswith(".example"):
+        return None
     # The key travels in a header, so plain HTTP is allowed for a local model only.
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
         return None
