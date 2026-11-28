@@ -132,6 +132,9 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
   return (
     <div className="stack">
       <section aria-labelledby="question">
+        {item?.options && (
+          <p className="badge">AI-generated question. It can be wrong. Check with your textbook.</p>
+        )}
         <p>
           Question {state.index + 1} of {state.items.length}
         </p>
