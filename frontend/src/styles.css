@@ -1,0 +1,120 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, "Noto Sans Telugu", "Nirmala UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #14213d;
+  background: #f7f8fc;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 0.4rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+button,
+input {
+  min-height: 48px;
+  font: inherit;
+  border-radius: 10px;
+  border: 2px solid #1d4ed8;
+  padding: 0.5rem 0.9rem;
+}
+
+button {
+  background: #fff;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.mic {
+  min-height: 96px;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.mic.busy {
+  background: #9f1239;
+  border-color: #9f1239;
+  opacity: 1;
+}
+
+section {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.question {
+  border-top: 2px solid #cbd5e1;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.heard {
+  font-weight: 600;
+}
+
+.notice {
+  background: #fef3c7;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+form input {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.link {
+  border: none;
+  background: none;
+  text-decoration: underline;
+}
+
+footer {
+  font-size: 1rem;
+  color: #475569;
+}

@@ -1,0 +1,95 @@
+import type { SpeechFailure } from "./tutor";
+
+export type Heard = { ok: true; text: string } | { ok: false; reason: SpeechFailure | "aborted" };
+
+// The Web Speech API is not in TypeScript's DOM types in every browser spelling.
+type RecognitionEvent = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: RecognitionEvent) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+type RecognitionClass = new () => Recognition;
+
+const FAILURES: Record<string, SpeechFailure | "aborted"> = {
+  "not-allowed": "denied",
+  "service-not-allowed": "denied",
+  "audio-capture": "denied",
+  "no-speech": "no-speech",
+  "language-not-supported": "unsupported",
+  aborted: "aborted",
+};
+
+export const LANGUAGE = "te-IN";
+const MAX_TRANSCRIPT = 500;
+
+function recognitionClass(): RecognitionClass | undefined {
+  const host = window as unknown as Record<string, RecognitionClass | undefined>;
+  return host.SpeechRecognition ?? host.webkitSpeechRecognition;
+}
+
+export type ListenOptions = {
+  signal: AbortSignal;
+  silenceMs: number;
+  onInterim?: (text: string) => void;
+};
+
+export function listen({ signal, silenceMs, onInterim }: ListenOptions): Promise<Heard> {
+  if (!window.isSecureContext) return Promise.resolve({ ok: false, reason: "insecure" });
+  const Class = recognitionClass();
+  if (!Class) return Promise.resolve({ ok: false, reason: "unsupported" });
+  if (signal.aborted) return Promise.resolve({ ok: false, reason: "aborted" });
+
+  return new Promise((resolve) => {
+    const recognition = new Class();
+    recognition.lang = LANGUAGE;
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    let text = "";
+    let failure: SpeechFailure | "aborted" | null = null;
+    let timer = 0;
+    const restartTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => recognition.stop(), silenceMs);
+    };
+    const abort = () => {
+      failure = "aborted";
+      recognition.abort();
+    };
+    const finish = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      const said = text.trim().slice(0, MAX_TRANSCRIPT);
+      if (failure === "aborted") resolve({ ok: false, reason: "aborted" });
+      else if (said) resolve({ ok: true, text: said });
+      else resolve({ ok: false, reason: failure ?? "no-speech" });
+    };
+
+    recognition.onresult = (event) => {
+      text = Array.from(event.results, (result) => result[0]?.transcript ?? "").join(" ");
+      onInterim?.(text);
+      restartTimer();
+    };
+    recognition.onerror = (event) => {
+      failure = FAILURES[event.error] ?? "network";
+    };
+    recognition.onend = finish;
+    signal.addEventListener("abort", abort, { once: true });
+    restartTimer();
+    try {
+      recognition.start();
+    } catch {
+      failure = "network";
+      finish();
+    }
+  });
+}
