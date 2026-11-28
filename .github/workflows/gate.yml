@@ -1,0 +1,46 @@
+name: gate
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Base images cover amd64 and arm64
+        run: |
+          for image in $(awk '$1 == "FROM" { print $2 }' Dockerfile); do
+            docker buildx imagetools inspect "$image" > manifest.txt
+            grep -q 'linux/amd64' manifest.txt
+            grep -q 'linux/arm64' manifest.txt
+          done
+          rm manifest.txt
+      - name: Build without cache and without .env
+        run: docker compose build --no-cache
+      - run: docker compose up -d
+      - name: Health and main screen
+        run: |
+          curl -f --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/api/health
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+      - if: always()
+        run: docker compose logs && docker compose down
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements-dev.txt
+      - run: ruff check backend scripts
+      - run: python -m pytest -q
+        working-directory: backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci && npm run lint && npm run build && npm test
+        working-directory: frontend
