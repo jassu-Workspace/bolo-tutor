@@ -10,6 +10,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY backend/requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
+# Telugu voice, pinned and checksummed. A failed download does not fail the build.
+COPY backend/app/fetch_voice.py ./
+RUN python fetch_voice.py ./voices && rm fetch_voice.py
 COPY backend/app ./backend/app
 COPY content ./content
 COPY --from=web /web/dist ./frontend/dist

@@ -41,10 +41,11 @@ First it asks the class, board and explanation language. It asks no name or phon
 | Quiz on any subject and topic | shows "key not set" | AI quiz |
 | Speech recognition | browser | AI transcription, with `STT_MODEL` |
 | Reading English AI text aloud | browser voice | AI voice, with `TTS_MODEL` |
+| Reading Telugu text aloud | voice inside the app | voice inside the app |
 
 The reviewed lessons are Class 9, Force and Laws of Motion. They are pre-written, and their audio is generated ahead of time.
 
-AI answers and AI quizzes are **not** checked against a textbook and can be wrong. The screen says so. Generated text is read aloud only if the browser has a voice for the chosen language.
+AI answers and AI quizzes are **not** checked against a textbook and can be wrong. The screen says so. Telugu AI text is read aloud by a voice inside the app, which needs no key. English AI text uses the AI voice or a browser voice.
 
 ## How it works
 
@@ -66,6 +67,7 @@ Matching is a hand-written list of Telugu and English phrases per topic. It is p
 - Without `STT_MODEL`, the browser sends microphone audio to its vendor's speech service, and this app's server receives text only.
 - With `STT_MODEL`, the recording goes through this app's server to the AI provider. If that fails, the browser's service is used.
 - With `TTS_MODEL`, English AI text is sent to the provider to be read aloud.
+- Telugu speech is generated inside the app. The text is not sent anywhere for that.
 - The server does not store or log audio, questions or answers.
 - With a key set, a question outside the reviewed lessons is sent to the AI provider, with the class, board and language.
 - There are no accounts. The profile and weak topics are stored in the browser.
@@ -103,4 +105,9 @@ After changing lesson text, regenerate the clips with `python scripts/render_aud
 ## Credits
 
 - Speech clips: [Piper](https://github.com/OHF-Voice/piper1-gpl) voice `te_IN-padmavathi-medium`, trained on [AI4Bharat IndicVoices](https://huggingface.co/datasets/ai4bharat/indicvoices_r) data (CC-BY-4.0).
+- The Docker build downloads that voice from a pinned revision and checks it. If the download fails, the app still starts and shows AI answers as text.
 - Code written during the hackathon with an AI coding assistant.
+
+## Licence
+
+GPL-3.0, because the app includes the Piper speech engine. See `LICENSE`.

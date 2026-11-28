@@ -72,7 +72,8 @@ def test_unknown_topic_gets_a_labelled_generated_answer():
     use_model(EXPLANATION)
     body = ask_api(OFF_PACK).json()
     assert body["status"] == "generated"
-    assert body["generated"] == {"title": "T", "steps": ["a", "b"], "example": "e"}
+    expected = {"title": "T", "steps": ["a", "b"], "example": "e", "spoken": None}
+    assert body["generated"] == expected
     assert body["card"] is None
 
 

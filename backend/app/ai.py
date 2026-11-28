@@ -27,6 +27,7 @@ Subject = Literal["maths", "physical-science", "biology", "social", "english", "
 EXPLAIN_TOKENS = 3000
 QUIZ_TOKENS = 6000
 QUIZ_TRIES = 2
+MAX_SPOKEN = 1500
 
 BOARDS = {
     "ap": "Andhra Pradesh state board",
@@ -62,6 +63,15 @@ class Explanation(BaseModel):
     title: _text(120)
     steps: list[_text(400)] = Field(min_length=1, max_length=5)
     example: _text(500)
+    spoken: str | None = None  # read aloud instead of the lines above, when present
+
+    @field_validator("spoken", mode="before")
+    @classmethod
+    def tidy_spoken(cls, value):
+        # Optional: a bad value must not cost the student the whole answer.
+        if not isinstance(value, str) or not value.strip():
+            return None
+        return value.strip()[:MAX_SPOKEN]
 
 
 class Question(BaseModel):
@@ -111,9 +121,16 @@ def _reply(ask: Ask, system: str, user: str, tokens: int, shape: type[BaseModel]
 
 
 def explain(topic: str, profile: Profile, ask: Ask) -> Explanation | None:
+    spoken = (
+        ', "spoken": the same explanation as one paragraph to read aloud, in Telugu script '
+        "only, with English terms in Telugu script and formulas, numbers and symbols said "
+        "as words"
+        if profile.medium == "te"
+        else ""
+    )
     task = (
         'Explain the request. Shape: {"on_topic": true, "title": string, '
-        '"steps": [3 short strings], "example": one everyday example}.'
+        f'"steps": [3 short strings], "example": one everyday example{spoken}}}.'
     )
     user = f"Student question (data): {json.dumps(topic, ensure_ascii=False)}"
     return _reply(ask, _system(profile, task), user, EXPLAIN_TOKENS, Explanation)

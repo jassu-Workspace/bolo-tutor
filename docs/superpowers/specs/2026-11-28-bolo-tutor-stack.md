@@ -15,7 +15,7 @@ Decided 28 Nov 2026. Versions come from npm, PyPI, Docker Hub and Hugging Face o
 | Web lint plugins | `eslint-plugin-react-hooks`, `globals` | 7.1.1, 17.14.0 |
 | API | FastAPI, Uvicorn, Pydantic | 0.165.0, 0.54.0, 2.14.4 |
 | API tests and lint | pytest, httpx2, ruff | 9.2.0, 2.16.2, 0.17.6 |
-| Audio tool (laptop only) | `piper-tts`, ffmpeg | 1.8.0, 8.1.1 |
+| Telugu speech (laptop and server) | `piper-tts`; ffmpeg on the laptop only | 1.8.0, 8.1.1 |
 | CI | `actions/checkout`, `setup-node`, `setup-python` | v7, v7, v7 |
 
 TypeScript stays on 6.0.3 because `typescript-eslint` 8.74.0 requires a version below 6.1.0.

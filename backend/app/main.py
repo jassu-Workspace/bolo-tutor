@@ -18,10 +18,12 @@ from app.llm import LLMError, complete, settings_from_env
 from app.match import match
 from app.quiz import QuizStore, grade_choice
 from app.speech import AUDIO_TYPES, MAX_SPEECH_CHARS, speak, transcribe
+from app.telugu import TeluguVoice
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "frontend" / "dist"
 AUDIO_DIR = ROOT / "content" / "audio"
+VOICE_PATH = ROOT / "voices" / "te_IN-padmavathi-medium.onnx"
 MAX_BODY_BYTES = 8192
 MAX_TRANSCRIPT = 500
 MAX_AUDIO_BYTES = 1_000_000
@@ -45,6 +47,9 @@ LLM_SETTINGS = settings_from_env(os.environ)
 limiter = RateLimiter()
 stt_limiter = RateLimiter(per_minute=20, per_day=1000)
 tts_limiter = RateLimiter(per_minute=10, per_day=90)  # free tiers allow about 100 a day
+telugu_voice = TeluguVoice(VOICE_PATH)
+# Local and free, so the limit only protects the processor.
+telugu_limiter = RateLimiter(per_minute=60, per_day=5000)
 quizzes = QuizStore()
 log = logging.getLogger("bolo")
 
@@ -69,7 +74,12 @@ def get_tts() -> Callable[[str], bytes] | None:
     return None
 
 
+def get_telugu_voice() -> Callable[[str], bytes] | None:
+    return telugu_voice.speak if telugu_voice.ready() else None
+
+
 Stt = Annotated[Callable[[bytes, str, str], str] | None, Depends(get_stt)]
+Telugu = Annotated[Callable[[str], bytes] | None, Depends(get_telugu_voice)]
 Tts = Annotated[Callable[[str], bytes] | None, Depends(get_tts)]
 
 
@@ -103,7 +113,8 @@ class PackView(BaseModel):
     cards: list[CardRef]
     ai: Literal["ready", "key not set"]
     stt: Literal["ready", "key not set"]
-    tts: Literal["ready", "key not set"]
+    tts: Literal["ready", "key not set"]  # English AI voice
+    tts_te: Literal["ready", "unavailable"]  # local Telugu voice
 
 
 class AskBody(BaseModel):
@@ -138,6 +149,7 @@ class TranscriptView(BaseModel):
 class SpeakBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=MAX_SPEECH_CHARS)
+    lang: Literal["te", "en"] = "en"
 
 
 class QuizBody(BaseModel):
@@ -237,11 +249,12 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/pack")
-def pack(model: Model, stt: Stt, tts: Tts) -> PackView:
+def pack(model: Model, stt: Stt, tts: Tts, telugu: Telugu) -> PackView:
     return PackView(
         ai="ready" if model else "key not set",
         stt="ready" if stt else "key not set",
         tts="ready" if tts else "key not set",
+        tts_te="ready" if telugu else "unavailable",
         chapter=PACK.chapter,
         phrases={key: line_view(line) for key, line in PACK.phrases.items()},
         cards=[card_ref(card) for card in PACK.cards],
@@ -340,12 +353,15 @@ async def transcribe_audio(
 
 
 @app.post("/api/speak")
-def speak_text(body: SpeakBody, request: Request, tts: Tts) -> Response:
-    if tts is None:
-        raise HTTPException(status_code=503, detail="key not set")
-    spend_model_call(request, tts_limiter)
+def speak_text(body: SpeakBody, request: Request, tts: Tts, telugu: Telugu) -> Response:
+    local = body.lang == "te"
+    synthesize = telugu if local else tts
+    if synthesize is None:
+        detail = "voice unavailable" if local else "key not set"
+        raise HTTPException(status_code=503, detail=detail)
+    spend_model_call(request, telugu_limiter if local else tts_limiter)
     try:
-        audio = tts(body.text)
+        audio = synthesize(body.text)
     except LLMError as error:
         log.warning("speech failed: %s", error)
         raise HTTPException(status_code=502, detail="Could not speak that.") from None

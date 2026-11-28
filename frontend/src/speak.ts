@@ -1,10 +1,16 @@
-import { api } from "./api";
+import { api, type Pack } from "./api";
 import type { Played } from "./audio";
 import type { Profile } from "./profile";
 
 const VOICE_WAIT_MS = 1000;
 const CHUNK_CHARS = 200; // the server's limit per request
-const MAX_CHUNKS = 4; // protects a small daily quota
+// The English voice has a small daily quota. The Telugu voice is local and free.
+const MAX_CHUNKS: Record<Profile["medium"], number> = { en: 4, te: 10 };
+
+/** Whether our server can read this language aloud. */
+export function serverSpeaks(pack: Pick<Pack, "tts" | "tts_te">, medium: Profile["medium"]) {
+  return (medium === "te" ? pack.tts_te : pack.tts) === "ready";
+}
 
 export function splitForSpeech(text: string, limit: number): string[] {
   const chunks: string[] = [];
@@ -47,12 +53,16 @@ function playBlob(blob: Blob, signal: AbortSignal): Promise<Played> {
   });
 }
 
-/** The server voice speaks English only. Returns null when the browser should try instead. */
-async function speakFromServer(text: string, signal: AbortSignal): Promise<Played | null> {
+/** Returns null when the browser should try instead. */
+async function speakFromServer(
+  text: string,
+  medium: Profile["medium"],
+  signal: AbortSignal,
+): Promise<Played | null> {
   let spoken = 0;
-  for (const chunk of splitForSpeech(text, CHUNK_CHARS).slice(0, MAX_CHUNKS)) {
+  for (const chunk of splitForSpeech(text, CHUNK_CHARS).slice(0, MAX_CHUNKS[medium])) {
     try {
-      const audio = await api.speak(chunk, signal);
+      const audio = await api.speak(chunk, medium, signal);
       if (signal.aborted) return "aborted";
       const result = await playBlob(audio, signal);
       if (result !== "done") return result === "missing" && spoken === 0 ? null : result;
@@ -76,17 +86,17 @@ function voices(): Promise<SpeechSynthesisVoice[]> {
 }
 
 /**
- * Reads generated text aloud with the server voice (English) or a browser voice.
+ * Reads generated text aloud with a server voice, or else a browser voice.
  * Many desktops have no Telugu voice: the text on screen is then the answer.
  */
 export async function speak(
   text: string,
   medium: Profile["medium"],
   signal: AbortSignal,
-  cloud = false,
+  fromServer = false,
 ): Promise<Played> {
-  if (cloud && medium === "en") {
-    const result = await speakFromServer(text, signal);
+  if (fromServer) {
+    const result = await speakFromServer(text, medium, signal);
     if (result !== null) return result;
   }
   if (!("speechSynthesis" in window)) return "missing";

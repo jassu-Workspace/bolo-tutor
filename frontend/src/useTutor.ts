@@ -3,7 +3,7 @@ import { api, ApiError, type Pack } from "./api";
 import { play } from "./audio";
 import type { Profile } from "./profile";
 import { record, today } from "./progress";
-import { speak } from "./speak";
+import { serverSpeaks, speak } from "./speak";
 import { listen } from "./speech";
 import { initialState, reducer, type CardView } from "./tutor";
 
@@ -93,8 +93,9 @@ export function useTutor(pack: Pack, profile: Profile) {
       dispatch({ type: "asked", result });
       if (result.card) await teach(result.card, signal);
       else if (result.generated) {
-        const { steps, example } = result.generated;
-        await speak([...steps, example].join(" "), profile.medium, signal, pack.tts === "ready");
+        const { steps, example, spoken } = result.generated;
+        const aloud = (profile.medium === "te" && spoken) || [...steps, example].join(" ");
+        await speak(aloud, profile.medium, signal, serverSpeaks(pack, profile.medium));
       } else if (!result.ai_failed) {
         await say([result.status === "ambiguous" ? "did_you_mean" : "out_of_chapter"], signal);
       }

@@ -8,6 +8,7 @@ export type Pack = {
   ai: "ready" | "key not set";
   stt: "ready" | "key not set";
   tts: "ready" | "key not set";
+  tts_te: "ready" | "unavailable";
 };
 export type GeneratedQuiz = {
   quiz_id: string;
@@ -71,8 +72,8 @@ export const api = {
     const response = await raw(path, signal, audio.type || "audio/webm", audio);
     return ((await response.json()) as { text: string }).text;
   },
-  speak: async (text: string, signal: AbortSignal) => {
-    const body = JSON.stringify({ text });
+  speak: async (text: string, lang: Profile["medium"], signal: AbortSignal) => {
+    const body = JSON.stringify({ text, lang });
     return (await raw("/api/speak", signal, "application/json", body)).blob();
   },
   pack: (signal: AbortSignal) => request<Pack>("/api/pack", signal),

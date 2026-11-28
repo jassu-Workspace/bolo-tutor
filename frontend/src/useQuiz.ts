@@ -4,7 +4,7 @@ import { play } from "./audio";
 import type { Profile } from "./profile";
 import { record, today } from "./progress";
 import { initialQuiz, quizReducer, type QuizItem } from "./quizRun";
-import { speak } from "./speak";
+import { serverSpeaks, speak } from "./speak";
 import { listen } from "./speech";
 import type { CardView } from "./tutor";
 
@@ -34,7 +34,7 @@ export function useQuiz(pack: Pack, profile: Profile) {
     const options = item.options?.map((text, i) => `${i + 1}. ${text}.`).join(" ") ?? "";
     const played = item.clip
       ? await play([item.clip], signal)
-      : await speak(`${item.question} ${options}`, profile.medium, signal, pack.tts === "ready");
+      : await speak(`${item.question} ${options}`, profile.medium, signal, serverSpeaks(pack, profile.medium));
     // Without audio the student needs reading time, so they tap the mic themselves.
     if (played === "done") await answerByVoice(items, index, signal);
   }
@@ -68,7 +68,7 @@ export function useQuiz(pack: Pack, profile: Profile) {
         const correct = graded.verdict === "correct";
         dispatch({ type: "graded", correct, answer, why: graded.why ?? "" });
         const line = `${answer}. ${graded.why ?? ""}`;
-        await speak(line, profile.medium, signal, pack.tts === "ready");
+        await speak(line, profile.medium, signal, serverSpeaks(pack, profile.medium));
       }
     } catch {
       if (!signal.aborted) dispatch({ type: "problem", notice: "server" });

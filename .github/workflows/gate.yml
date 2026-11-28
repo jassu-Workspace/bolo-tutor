@@ -25,6 +25,12 @@ jobs:
         run: |
           curl -f --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/api/health
           curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+      - name: Telugu speech works inside the container without keys
+        run: |
+          curl -fsS -X POST http://localhost:3000/api/speak -H 'Content-Type: application/json' \
+            -d '{"text":"బలం అంటే ఒక తోపు లేదా లాగుడు.","lang":"te"}' -o te.wav
+          head -c 4 te.wav | grep -q RIFF
+          test "$(stat -c%s te.wav)" -gt 10000
       - if: always()
         run: docker compose logs && docker compose down
 

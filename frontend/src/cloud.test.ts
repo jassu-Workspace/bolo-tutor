@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSilenceGate } from "./recorder";
-import { splitForSpeech } from "./speak";
+import { serverSpeaks, splitForSpeech } from "./speak";
 
 const LOUD = 0.2;
 const QUIET = 0.001;
@@ -25,6 +25,14 @@ describe("silence gate", () => {
     gate(LOUD, 100);
     expect(gate(LOUD, 14_900)).toBe("listen");
     expect(gate(LOUD, 15_000)).toBe("stop");
+  });
+});
+
+describe("server voices", () => {
+  it("uses the voice that matches the language", () => {
+    const pack = { tts: "key not set", tts_te: "ready" } as const;
+    expect(serverSpeaks(pack, "te")).toBe(true);
+    expect(serverSpeaks(pack, "en")).toBe(false);
   });
 });
 

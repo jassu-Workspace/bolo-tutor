@@ -5,7 +5,12 @@ export type CardView = CardRef & {
   example: LineView;
   check: { question: LineView; hint: LineView; solution: LineView };
 };
-export type Generated = { title: string; steps: string[]; example: string };
+export type Generated = {
+  title: string;
+  steps: string[];
+  example: string;
+  spoken?: string | null; // Telugu text written for reading aloud
+};
 export type AskResult = {
   status: "answer" | "ambiguous" | "out_of_scope" | "generated";
   card: CardView | null;
