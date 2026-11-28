@@ -11,6 +11,7 @@ WORKDIR /app
 COPY backend/requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
 COPY backend/app ./backend/app
+COPY content ./content
 COPY --from=web /web/dist ./frontend/dist
 RUN useradd --create-home appuser
 USER appuser
