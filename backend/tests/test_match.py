@@ -59,6 +59,39 @@ def test_never_answers_out_of_chapter(said):
     assert match(said, CARDS).status == "out_of_scope"
 
 
+@pytest.mark.parametrize(
+    "said",
+    [
+        "chemical reaction ante enti",
+        "కెమికల్ రియాక్షన్ అంటే ఏంటి",
+        "రసాయన ప్రతిచర్య అంటే ఏంటి",
+        "balanced chemical equation",
+        "సమతుల్య ఆహారం అంటే ఏంటి",
+        "law of conservation of energy",
+        "శక్తి నిత్యత్వ నియమం",
+        "ద్రవ్యరాశి నిత్యత్వ నియమం",
+    ],
+)
+def test_words_shared_with_other_subjects_never_answer_alone(said):
+    assert match(said, CARDS).status != "answer"
+
+
+@pytest.mark.parametrize(
+    ("said", "card_id"),
+    [
+        ("balanced force ante enti", "balanced-forces"),
+        ("balanced and unbalanced forces", "balanced-forces"),
+        ("అసమతుల్య బలం అంటే ఏంటి", "balanced-forces"),
+        ("momentum conservation", "momentum-conservation"),
+        ("మొమెంటం కన్జర్వేషన్", "momentum-conservation"),
+        ("యాక్షన్ రియాక్షన్ ఉదాహరణ", "action-reaction"),
+    ],
+)
+def test_physics_phrases_still_answer(said, card_id):
+    result = match(said, CARDS)
+    assert (result.status, result.card_ids) == ("answer", [card_id])
+
+
 def test_f_equals_ma_alias_needs_a_word_start():
     assert "f-equals-ma" not in match("law of mass", CARDS).card_ids
 

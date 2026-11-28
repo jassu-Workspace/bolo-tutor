@@ -67,7 +67,8 @@ Cut in this order if late: live link, optional LLM, revision, cards down to 6.
 - [ ] Build a page that records `te-IN` results and shows them as JSON. Serve it: `python -m http.server 5500 -d scripts`.
 - [ ] Speak 15 doubts, 3 of them out of chapter. Save to `content/fixtures/transcripts.json` as `[{"transcript": "...", "expected": "second-law" | null}]`.
 - [ ] Input gate, in Chrome: pass when the transcripts keep the physics terms. Fail: set recognition to `en-IN`, repeat the 15 doubts, and rely on Latin-script aliases. A paid speech API stays an optional extra, never the core path.
-- [ ] Repeat 5 doubts in Edge. If Edge fails, remove "or Edge" from the spec, the screen notice and the README.
+- [ ] Speak the 10 answer prompts. Save to `content/fixtures/answers.json`.
+- [ ] Edge is not claimed anywhere. Add it only after 5 doubts work there.
 
 ### Task 1: Skeleton that passes the gate (A)
 

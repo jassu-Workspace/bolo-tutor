@@ -6,11 +6,11 @@
   body { font: 16px system-ui, sans-serif; margin: 24px; max-width: 760px; }
   li { margin: 12px 0; }
   button { min-height: 44px; min-width: 96px; }
-  textarea { width: 100%; height: 280px; }
+  textarea { width: 100%; height: 240px; }
   .said { font-weight: 600; }
 </style>
 <h1>Speech capture</h1>
-<p>Open in Chrome over <code>localhost</code>. Ask each doubt naturally, as a student would.</p>
+<p>Open in Chrome over <code>localhost</code>. Speak naturally, as a student would.</p>
 <label>Language
   <select id="lang">
     <option value="te-IN">te-IN (try this first)</option>
@@ -18,69 +18,91 @@
   </select>
 </label>
 <p id="status" role="status"></p>
-<ol id="list"></ol>
-<h2>Result</h2>
-<p>Save this text as <code>content/fixtures/transcripts.json</code>.</p>
-<textarea id="out" readonly></textarea>
-<button id="copy">Copy</button>
+
+<h2>1. Ask these doubts</h2>
+<ol id="doubts"></ol>
+<p>Save as <code>content/fixtures/transcripts.json</code>.</p>
+<textarea id="doubts-out" readonly></textarea>
+<button id="doubts-copy">Copy</button>
+
+<h2>2. Answer these questions</h2>
+<ol id="answers"></ol>
+<p>Save as <code>content/fixtures/answers.json</code>.</p>
+<textarea id="answers-out" readonly></textarea>
+<button id="answers-copy">Copy</button>
+
 <script>
-const prompts = [
-  ["What is force?", "force"],
-  ["Balanced and unbalanced forces", "balanced-forces"],
-  ["Newton's first law", "first-law"],
-  ["What is inertia?", "inertia"],
-  ["How does mass change inertia?", "mass-inertia"],
-  ["What is momentum?", "momentum"],
-  ["Newton's second law", "second-law"],
-  ["A sum using F = ma", "f-equals-ma"],
-  ["Newton's third law", "third-law"],
-  ["Action and reaction example", "action-reaction"],
-  ["Conservation of momentum", "momentum-conservation"],
-  ["What is friction?", "friction"],
-  ["Out of chapter: photosynthesis", null],
-  ["Out of chapter: electric current", null],
-  ["Out of chapter: any history question", null],
+const doubts = [
+  ["What is force?", { expected: "force" }],
+  ["Balanced and unbalanced forces", { expected: "balanced-forces" }],
+  ["Newton's first law", { expected: "first-law" }],
+  ["What is inertia?", { expected: "inertia" }],
+  ["How does mass change inertia?", { expected: "mass-inertia" }],
+  ["What is momentum?", { expected: "momentum" }],
+  ["Newton's second law", { expected: "second-law" }],
+  ["A sum using F = ma", { expected: "f-equals-ma" }],
+  ["Newton's third law", { expected: "third-law" }],
+  ["Action and reaction example", { expected: "action-reaction" }],
+  ["Conservation of momentum", { expected: "momentum-conservation" }],
+  ["What is friction?", { expected: "friction" }],
+  ["Out of chapter: photosynthesis", { expected: null }],
+  ["Out of chapter: chemical reaction", { expected: null }],
+  ["Out of chapter: any history question", { expected: null }],
+];
+const answers = [
+  ["Say: newton", { card_id: "force", expected: "correct" }],
+  ["Say: లేదు (it does not move)", { card_id: "first-law", expected: "correct" }],
+  ["Say: ముందుకు (forward)", { card_id: "inertia", expected: "correct" }],
+  ["Say: నిండిన బండి (the full cart)", { card_id: "mass-inertia", expected: "correct" }],
+  ["Say: వెనక్కు (backward)", { card_id: "action-reaction", expected: "correct" }],
+  ["Say: మారదు (no change)", { card_id: "momentum-conservation", expected: "correct" }],
+  ["Say: వ్యతిరేక దిశలో (opposite)", { card_id: "friction", expected: "correct" }],
+  ["Say: ఐదు (five)", { card_id: "second-law", expected: "correct" }],
+  ["Say: సున్నా (zero)", { card_id: "balanced-forces", expected: "correct" }],
+  ["Say a wrong answer: ఇరవై (twenty)", { card_id: "second-law", expected: "retry" }],
 ];
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const results = prompts.map(() => null);
 const statusEl = document.getElementById("status");
-const out = document.getElementById("out");
 
-function show() {
-  out.value = JSON.stringify(results.filter(Boolean), null, 2);
+function build(name, prompts) {
+  const results = prompts.map(() => null);
+  const out = document.getElementById(name + "-out");
+  prompts.forEach(([label, fields], index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const said = document.createElement("div");
+    said.className = "said";
+    button.textContent = "Speak";
+    item.append(label + " ", button, said);
+    document.getElementById(name).append(item);
+    button.addEventListener("click", () => {
+      if (!Recognition) {
+        statusEl.textContent = "This browser has no speech recognition. Use Chrome.";
+        return;
+      }
+      const recognition = new Recognition();
+      recognition.lang = document.getElementById("lang").value;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        said.textContent = transcript;
+        const browser = navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+        results[index] = { transcript, ...fields, lang: recognition.lang, browser };
+        out.value = JSON.stringify(results.filter(Boolean), null, 2);
+      };
+      recognition.onerror = (event) => { statusEl.textContent = "Error: " + event.error; };
+      recognition.onend = () => { button.disabled = false; };
+      button.disabled = true;
+      statusEl.textContent = "Listening...";
+      recognition.start();
+    });
+  });
+  document.getElementById(name + "-copy")
+    .addEventListener("click", () => navigator.clipboard.writeText(out.value));
 }
 
-prompts.forEach(([label, expected], index) => {
-  const item = document.createElement("li");
-  const button = document.createElement("button");
-  const said = document.createElement("div");
-  said.className = "said";
-  button.textContent = "Speak";
-  item.append(label + " ", button, said);
-  document.getElementById("list").append(item);
-  button.addEventListener("click", () => {
-    if (!Recognition) {
-      statusEl.textContent = "This browser has no speech recognition. Use Chrome.";
-      return;
-    }
-    const recognition = new Recognition();
-    recognition.lang = document.getElementById("lang").value;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      said.textContent = transcript;
-      results[index] = { transcript, expected, lang: recognition.lang, browser: navigator.userAgent.includes("Edg/") ? "edge" : "chrome" };
-      show();
-    };
-    recognition.onerror = (event) => { statusEl.textContent = "Error: " + event.error; };
-    recognition.onend = () => { button.disabled = false; };
-    button.disabled = true;
-    statusEl.textContent = "Listening...";
-    recognition.start();
-  });
-});
-
-document.getElementById("copy").addEventListener("click", () => navigator.clipboard.writeText(out.value));
+build("doubts", doubts);
+build("answers", answers);
 </script>
 </html>

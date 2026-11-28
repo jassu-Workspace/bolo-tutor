@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.content import PACK_PATH, Check, load_pack
@@ -76,6 +78,20 @@ def test_no_number_is_unclear(said):
 )
 def test_real_cards(card_id, said, verdict):
     assert grade(CARDS[card_id].check, said, 1) == verdict
+
+
+@pytest.mark.parametrize("said", ["మొదలుపెట్టదు", "మొదలు పెట్టదు"])
+def test_joined_or_split_telugu_verb_is_accepted(said):
+    assert grade(CARDS["first-law"].check, said, 1) == "correct"
+
+
+ANSWERS_PATH = PACK_PATH.parent / "fixtures" / "answers.json"
+ANSWERS = json.loads(ANSWERS_PATH.read_text(encoding="utf-8")) if ANSWERS_PATH.exists() else []
+
+
+@pytest.mark.parametrize("item", ANSWERS, ids=lambda item: item["transcript"])
+def test_recorded_answers(item):
+    assert grade(CARDS[item["card_id"]].check, item["transcript"], 1) == item["expected"]
 
 
 def test_empty_keyword_reply_is_unclear():

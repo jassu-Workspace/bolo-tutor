@@ -44,14 +44,20 @@
       "id": "balanced-forces",
       "title": "Balanced forces (సమతుల్య బలాలు)",
       "aliases": [
-        { "text": "సమతుల్య", "weight": 3 },
-        { "text": "అసమతుల్య", "weight": 3 },
-        { "text": "బ్యాలెన్స్", "weight": 3 },
-        { "text": "అన్ బ్యాలెన్స్", "weight": 3 },
         { "text": "నికర బలం", "weight": 3 },
-        { "text": "balanced", "weight": 3 },
-        { "text": "unbalanced", "weight": 3 },
-        { "text": "net force", "weight": 3 }
+        { "text": "net force", "weight": 3 },
+        { "text": "balanced force", "weight": 3 },
+        { "text": "unbalanced force", "weight": 3 },
+        { "text": "సమతుల్య బల", "weight": 3 },
+        { "text": "అసమతుల్య బల", "weight": 3 },
+        { "text": "బ్యాలెన్స్డ్ ఫోర్స్", "weight": 3 },
+        { "text": "అన్ బ్యాలెన్స్డ్ ఫోర్స్", "weight": 3 },
+        { "text": "సమతుల్య", "weight": 2 },
+        { "text": "అసమతుల్య", "weight": 2 },
+        { "text": "బ్యాలెన్స్", "weight": 2 },
+        { "text": "అన్ బ్యాలెన్స్", "weight": 2 },
+        { "text": "balanced", "weight": 2 },
+        { "text": "unbalanced", "weight": 2 }
       ],
       "steps": [
         { "display": "బలాల మొత్తం సున్నా అయితే, అవి balanced forces.", "speak": "బలాల మొత్తం సున్నా అయితే, అవి సమతుల్య బలాలు." },
@@ -89,7 +95,7 @@
       "check": {
         "question": { "display": "ఏ unbalanced force లేకపోతే, నిశ్చలంగా ఉన్న వస్తువు కదలడం మొదలుపెడుతుందా?", "speak": "ఏ అసమతుల్య బలం లేకపోతే, నిశ్చలంగా ఉన్న వస్తువు కదలడం మొదలుపెడుతుందా?" },
         "kind": "keyword",
-        "accept": ["లేదు", "కదలదు", "పెట్టదు", "నో", "no", "ledu", "kadaladu"],
+        "accept": ["లేదు", "కదలదు", "పెట్టదు", "మొదలుపెట్టదు", "నో", "no", "ledu", "kadaladu"],
         "hint": { "display": "వస్తువు తన స్థితిని తానే మార్చుకోగలదా?", "speak": "వస్తువు తన స్థితిని తానే మార్చుకోగలదా?" },
         "solution": { "display": "లేదు. బలం లేకుండా అది కదలదు.", "speak": "లేదు. బలం లేకుండా అది కదలదు." }
       }
@@ -249,12 +255,12 @@
       "id": "action-reaction",
       "title": "Action, reaction (చర్య, ప్రతిచర్య)",
       "aliases": [
-        { "text": "action", "weight": 3 },
-        { "text": "reaction", "weight": 3 },
-        { "text": "యాక్షన్", "weight": 3 },
-        { "text": "రియాక్షన్", "weight": 3 },
-        { "text": "ప్రతిచర్య", "weight": 3 },
-        { "text": "చర్య ప్రతిచర్య", "weight": 3 }
+        { "text": "చర్య ప్రతిచర్య", "weight": 3 },
+        { "text": "action", "weight": 2 },
+        { "text": "reaction", "weight": 2 },
+        { "text": "యాక్షన్", "weight": 2 },
+        { "text": "రియాక్షన్", "weight": 2 },
+        { "text": "ప్రతిచర్య", "weight": 2 }
       ],
       "steps": [
         { "display": "Action, reaction బలాలు ఎప్పుడూ జంటగా ఉంటాయి.", "speak": "చర్య, ప్రతిచర్య బలాలు ఎప్పుడూ జంటగా ఉంటాయి." },
@@ -274,11 +280,14 @@
       "id": "momentum-conservation",
       "title": "Momentum నిత్యత్వ నియమం",
       "aliases": [
-        { "text": "నిత్యత్వ", "weight": 3 },
         { "text": "ద్రవ్యవేగ నిత్యత్వ", "weight": 3 },
-        { "text": "కన్జర్వేషన్", "weight": 3 },
-        { "text": "conservation", "weight": 3 },
-        { "text": "conservation of momentum", "weight": 3 }
+        { "text": "conservation of momentum", "weight": 3 },
+        { "text": "momentum conservation", "weight": 3 },
+        { "text": "మొమెంటం కన్జర్వేషన్", "weight": 3 },
+        { "text": "కన్జర్వేషన్ ఆఫ్ మొమెంటం", "weight": 3 },
+        { "text": "నిత్యత్వ", "weight": 2 },
+        { "text": "కన్జర్వేషన్", "weight": 2 },
+        { "text": "conservation", "weight": 2 }
       ],
       "steps": [
         { "display": "బయటి force లేకపోతే, వస్తువుల మొత్తం momentum మారదు.", "speak": "బయటి బలం లేకపోతే, వస్తువుల మొత్తం ద్రవ్యవేగం మారదు." },
