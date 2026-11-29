@@ -15,7 +15,7 @@ python -m http.server 5600 -d landing-page
 3. Deploy.
 4. Edit the `/app` redirect in `vercel.json` to the address of your web app, then push.
 
-Until step 4, the "Open the app" buttons lead to the run instructions on GitHub.
+Live: <https://vaani-tutor-landing.vercel.app>. Its `/app` redirect points to <https://vaani-tutor.vercel.app>.
 
 Vercel's Hobby plan is for non-commercial use. Move to a paid plan before charging anyone.
 

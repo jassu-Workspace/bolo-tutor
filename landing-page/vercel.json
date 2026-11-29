@@ -4,7 +4,7 @@
   "redirects": [
     {
       "source": "/app",
-      "destination": "https://github.com/jassu-Workspace/bolo-tutor#run",
+      "destination": "https://vaani-tutor.vercel.app",
       "permanent": false
     }
   ],
