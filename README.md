@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/jassu-Workspace/bolo-tutor/actions/workflows/gate.yml"><img src="https://github.com/jassu-Workspace/bolo-tutor/actions/workflows/gate.yml/badge.svg" alt="CI status"></a>
-  <a href="https://github.com/jassu-Workspace/bolo-tutor/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Android-test%20build-a21d5c" alt="Android test build"></a>
+  <a href="https://github.com/jassu-Workspace/bolo-tutor/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Android-test%20build-a21d5c" alt="Android test build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-5b21b6" alt="Licence GPL-3.0"></a>
 </p>
 
@@ -13,6 +13,10 @@
 Vaani Tutor is a voice-first tutor for Class 9 and 10 students who think in Telugu. A student speaks a doubt the way they would say it to a friend, with English terms mixed in. The app answers in three short steps and an example, then asks a question and listens for the reply.
 
 It is our entry for the Scaler x Wispr Flow "India Runs on Voice" hackathon, in the inclusive education theme. The project was first called Bolo Tutor.
+
+**Live:** [Open the app](https://vaani-tutor.vercel.app) · [Product page](https://vaani-tutor-landing.vercel.app) · [API health](https://vaani-tutor-api-dlie.onrender.com/api/health)
+
+The server runs on a free plan. After a quiet spell it takes about a minute to wake. It has no AI key, so the built-in lessons and quiz work and AI features show "key not set".
 
 **Quick links:** [Run it](#run) · [Android app](#android-app) · [How it works](#how-it-works) · [What is not done](#what-is-not-done) · [Releases](https://github.com/jassu-Workspace/bolo-tutor/releases)
 
@@ -149,14 +153,14 @@ With Docker, one container builds the website and serves it, the API and the aud
 
 ## Android app
 
-Download the [test build](https://github.com/jassu-Workspace/bolo-tutor/releases/tag/v0.1.0). That file talks to a server on your computer over USB. The release page has the steps. It is a debug build, not a Play Store release.
+Download the [test build](https://github.com/jassu-Workspace/bolo-tutor/releases/tag/v0.2.0). It talks to the hosted server, so it needs only an internet connection. It is a debug build, not a Play Store release.
 
 To build your own against a hosted server, you need Node 24, JDK 21 and the Android SDK (platform 36). In PowerShell:
 
 ```powershell
 npm ci --prefix web-app
 npm ci --prefix mobile
-$env:VITE_API_BASE = "https://your-service.onrender.com"
+$env:VITE_API_BASE = "https://vaani-tutor-api-dlie.onrender.com"
 npm run apk --prefix mobile
 ```
 
@@ -166,7 +170,13 @@ To use a server on your computer instead, set `VITE_API_BASE` to `http://localho
 
 ## Deploy
 
-There is no public hosted copy yet. Deploy in this order: server, website, then app.
+| Part | Address |
+|---|---|
+| Website | <https://vaani-tutor.vercel.app> |
+| Product page | <https://vaani-tutor-landing.vercel.app> |
+| Server | <https://vaani-tutor-api-dlie.onrender.com> |
+
+Pushes to `main` deploy all three. To host your own copy, go in this order: server, website, then app.
 
 ### 1. Server on Render
 
@@ -175,7 +185,7 @@ There is no public hosted copy yet. Deploy in this order: server, website, then 
 3. Leave the AI variables empty, or fill them in the Render dashboard. Never commit a key.
 4. Note the service address, for example `https://your-service.onrender.com`.
 
-Render's free plan [sleeps after 15 idle minutes](https://render.com/docs/free) and takes about a minute to wake. The website shows "Starting the server" and retries. Render advises against free services for production. The free plan has 512 MB of memory, and this app has not been tested on it.
+Render's free plan [sleeps after 15 idle minutes](https://render.com/docs/free) and takes about a minute to wake. The website shows "Starting the server" and retries. Render advises against free services for production. The free plan has 512 MB of memory. Lessons, grading and Telugu speech worked on it on 29 November 2026. Generated Telugu speech is slow there: two sentences took 21 seconds.
 
 ### 2. Website on Vercel
 
@@ -183,7 +193,7 @@ Render's free plan [sleeps after 15 idle minutes](https://render.com/docs/free) 
 2. Add the variable `VITE_API_BASE` with your Render address. It is public.
 3. Deploy. Then add the website address to `ALLOWED_ORIGINS` on Render, separated by a comma.
 
-`web-app/vercel.json` allows API calls to `*.onrender.com`. Replace that with your exact address.
+`web-app/vercel.json` allows API calls to the hosted server only. Replace that address with yours.
 
 ### 3. Landing page on Vercel
 
@@ -231,7 +241,8 @@ After changing lesson text, regenerate the clips with `python server/scripts/ren
 - Telugu speech input has not been tested on a physical phone.
 - The Android app is a debug build.
 - AI answers do not cite a textbook.
-- Nothing is hosted publicly yet.
+- The hosted server has no AI key.
+- Generated Telugu speech is slow on the free server.
 
 ## Credits
 
