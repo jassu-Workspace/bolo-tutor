@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-"Bolo Tutor": a voice-first tutor for Class 9 and 10 students. Reviewed Telugu lessons cover Class 9 Physics, Force and Laws of Motion; an optional model covers other topics. Entry for Scaler x Wispr Flow "India Runs on Voice", Round 2.
+"Vaani Tutor" (first called Bolo Tutor): a voice-first tutor for Class 9 and 10 students. Built-in Telugu lessons (not yet checked by a teacher) cover Class 9 Physics, Force and Laws of Motion; an optional model covers other topics. Entry for Scaler x Wispr Flow "India Runs on Voice", Round 2.
 
 - Deadline: 30 Nov 2026, 23:59 IST.
 - Rules source: https://hackos.scaler.com/wispr/dashboard.html (the user signs in).
@@ -38,9 +38,16 @@ uv pip compile server/requirements.txt --universal --generate-hashes --python-ve
 
 Docker was not installed on the first build laptop. `.github/workflows/gate.yml` runs the Compose startup and all checks on every push.
 
+## Layout
+
+- `server/`: all backend code, content, tests, scripts and the Dockerfile. It builds alone for Render (`render.yaml`).
+- `web-app/`: the website. Compose passes it to the Dockerfile as a second build context. Vercel deploys it with `VITE_API_BASE`.
+- `mobile/`: Capacitor Android project. `npm run apk` needs `VITE_API_BASE`.
+- `landing-page/`: static HTML and CSS. No scripts. Every figure links to its source.
+
 ## Architecture
 
-One container: FastAPI serves the built React app, the JSON API and the audio clips on container port 8000 (host 3000).
+With Compose, one container: FastAPI serves the built website, the JSON API and the audio clips on container port 8000 (host 3000). `app/web.py` holds CORS (`ALLOWED_ORIGINS`), the body cap and response headers. Android speech is in `web-app/src/native.ts`.
 
 - `server/content/force-and-motion.json` is the single source of lessons. `server/app/content.py` validates it at startup. Each line has `display` (screen) and `speak` (voice, Telugu script only, no Latin letters or digits).
 - Clip file names are hashes of `speak`. `server/tests/test_clips.py` fails when clips and content differ.
