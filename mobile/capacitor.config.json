@@ -1,0 +1,6 @@
+{
+  "appId": "in.vaanitutor.app",
+  "appName": "Vaani Tutor",
+  "webDir": "../web-app/dist",
+  "backgroundColor": "#17123a"
+}
