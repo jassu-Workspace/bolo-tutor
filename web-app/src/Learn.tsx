@@ -12,7 +12,7 @@ const NOTICES: Record<Notice, { phrase?: string; english: string }> = {
   did_you_mean: { phrase: "did_you_mean", english: "Did you mean one of these?" },
   out_of_chapter: {
     phrase: "out_of_chapter",
-    english: "There is no reviewed lesson for that. Pick a topic below.",
+    english: "There is no built-in lesson for that. Pick a topic below.",
   },
   speak_up: { phrase: "speak_up", english: "I did not catch that. Please say it again." },
   "no-speech": { phrase: "speak_up", english: "I did not hear anything." },
@@ -173,8 +173,8 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
         </button>
       )}
 
-      <nav className="topics" aria-label="Reviewed lessons">
-        <h2>పాఠాలు · Reviewed lessons</h2>
+      <nav className="topics" aria-label="Lessons">
+        <h2>పాఠాలు · Lessons</h2>
         <p className="muted">{pack.chapter}</p>
         <ul>
           {topics.map((topic) => (

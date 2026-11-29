@@ -55,7 +55,7 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
         <section className="card feature">
           <h2>Spoken quiz · {pack.chapter}</h2>
           <p>
-            {pack.cards.length} reviewed questions. Answer each one by voice. Works without keys.
+            {pack.cards.length} lesson questions. Answer each one by voice. Works without keys.
           </p>
           <button
             type="button"

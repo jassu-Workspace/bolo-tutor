@@ -119,7 +119,7 @@ export function App() {
             : "Your voice goes to your device's speech service. This app's server receives text only and does not store it."}{" "}
           Your class and weak topics stay on this device.
           {pack?.ai === "ready" &&
-            " Questions outside the reviewed lessons are sent, with your class and board, to an AI provider."}
+            " Questions outside the built-in lessons are sent, with your class and board, to an AI provider."}
           {pack?.tts === "ready" && " English AI text is sent to that provider to be read aloud."}
         </p>
       </footer>
