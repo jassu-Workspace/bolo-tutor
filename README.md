@@ -21,6 +21,8 @@ docker compose up --build
 
 Open <http://localhost:3000> in **Chrome**. No `.env` file and no API keys are needed.
 
+Needs Docker Compose [2.17](https://github.com/docker/compose/releases/v2.17.0) or later, for `additional_contexts`.
+
 - Speech recognition needs an internet connection and a browser that supports Telugu (`te-IN`).
 - The microphone works on `localhost` or over HTTPS only.
 - Without a microphone, pick a topic or type. The lessons still play.
