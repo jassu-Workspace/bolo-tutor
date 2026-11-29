@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    build:
+      context: ./server
+      additional_contexts:
+        web-src: ./web-app # replaces the empty stage in server/Dockerfile
     ports:
       - "3000:8000"
     environment:

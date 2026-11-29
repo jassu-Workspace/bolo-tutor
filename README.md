@@ -52,11 +52,11 @@ AI answers and AI quizzes are **not** checked against a textbook and can be wron
 | Part | Role |
 |---|---|
 | Browser speech recognition | Turns Telugu speech into text |
-| React and TypeScript (`frontend/`) | The voice loop and screen |
-| FastAPI (`backend/app/`) | Matches a doubt to a topic and grades the reply |
-| `content/force-and-motion.json` | Lessons, questions, accepted answers |
-| `backend/app/ai.py`, `llm.py` | Optional AI answers and quizzes, schema-checked |
-| `content/audio/` | Telugu clips, generated ahead of time |
+| React and TypeScript (`web-app/`) | The voice loop and screen |
+| FastAPI (`server/app/`) | Matches a doubt to a topic and grades the reply |
+| `server/content/force-and-motion.json` | Lessons, questions, accepted answers |
+| `server/app/ai.py`, `llm.py` | Optional AI answers and quizzes, schema-checked |
+| `server/content/audio/` | Telugu clips, generated ahead of time |
 
 Docker builds the web app and serves it, the API and the clips from one container.
 
@@ -87,20 +87,20 @@ All optional. Copy `.env.example` to `.env`. The first three turn on AI features
 
 The app allows 10 AI requests a minute per address and 500 a day in total, 20 recordings a minute and 1000 a day, and 90 spoken replies a day.
 
-Example for [Groq](https://console.groq.com/docs): base URL `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`, effort `low`, speech-to-text `whisper-large-v3`, text-to-speech `canopylabs/orpheus-v1-english`. `python scripts/groq_smoke.py` makes one real call for each.
+Example for [Groq](https://console.groq.com/docs): base URL `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b`, effort `low`, speech-to-text `whisper-large-v3`, text-to-speech `canopylabs/orpheus-v1-english`. `python server/scripts/groq_smoke.py` makes one real call for each.
 
 ## Develop
 
 ```bash
 uv venv --python 3.12
-uv pip install -r backend/requirements-dev.txt
-cd backend && python -m pytest -q
-cd frontend && npm ci && npm run lint && npm run build && npm test
+uv pip install -r server/requirements-dev.txt
+cd server && python -m pytest -q
+cd web-app && npm ci && npm run lint && npm run build && npm test
 ```
 
-For live reload, run `uvicorn app.main:app --reload` in `backend/` and `npm run dev` in `frontend/`.
+For live reload, run `uvicorn app.main:app --reload` in `server/` and `npm run dev` in `web-app/`.
 
-After changing lesson text, regenerate the clips with `python scripts/render_audio.py`. The script explains its setup. A test fails if a clip is missing.
+After changing lesson text, regenerate the clips with `python server/scripts/render_audio.py`. The script explains its setup. A test fails if a clip is missing.
 
 ## Credits
 

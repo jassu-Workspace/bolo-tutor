@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-PACK_PATH = Path(__file__).resolve().parents[2] / "content" / "force-and-motion.json"
+PACK_PATH = Path(__file__).resolve().parents[1] / "content" / "force-and-motion.json"
 PHRASE_KEYS = (
     "listening",
     "correct",

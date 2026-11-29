@@ -1,8 +1,8 @@
 """Render the content pack's spoken lines to MP3 clips. Runs on a team laptop, never in Docker.
 
-Setup:  uv pip install --python .venv -r scripts/requirements.txt   (ffmpeg must be on PATH)
-        Put the voice's .onnx and .onnx.json files in voices/.
-Run:    python scripts/render_audio.py
+Setup:  uv pip install --python .venv -r server/scripts/requirements.txt   (ffmpeg must be on PATH)
+        Put the voice's .onnx and .onnx.json files in server/voices/.
+Run:    python server/scripts/render_audio.py
 """
 
 import subprocess
@@ -12,7 +12,7 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
 from app.content import PACK_PATH, load_pack, spoken_lines
 

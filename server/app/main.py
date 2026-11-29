@@ -20,8 +20,8 @@ from app.quiz import QuizStore, grade_choice
 from app.speech import AUDIO_TYPES, MAX_SPEECH_CHARS, speak, transcribe
 from app.telugu import TeluguVoice
 
-ROOT = Path(__file__).resolve().parents[2]
-WEB_DIR = ROOT / "frontend" / "dist"
+ROOT = Path(__file__).resolve().parents[1]  # the server folder
+WEB_DIR = ROOT.parent / "web-app" / "dist"  # absent when the API is deployed alone
 AUDIO_DIR = ROOT / "content" / "audio"
 VOICE_PATH = ROOT / "voices" / "te_IN-padmavathi-medium.onnx"
 MAX_BODY_BYTES = 8192
@@ -371,5 +371,5 @@ def speak_text(body: SpeakBody, request: Request, tts: Tts, telugu: Telugu) -> R
 # Static files go last, so API routes match first.
 if AUDIO_DIR.is_dir():
     app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
-if WEB_DIR.is_dir():
+if (WEB_DIR / "index.html").is_file():
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

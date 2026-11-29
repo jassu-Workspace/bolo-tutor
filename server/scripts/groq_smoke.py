@@ -1,7 +1,7 @@
 """Calls the real API exactly once per feature. Reads .env itself and never prints it.
 
-Run:  python scripts/groq_smoke.py               (text, tts and stt, one call each)
-      python scripts/groq_smoke.py stt           (only the named features)
+Run:  python server/scripts/groq_smoke.py               (text, tts and stt, one call each)
+      python server/scripts/groq_smoke.py stt           (only the named features)
 """
 
 import json
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 
 from app.ai import Profile, explain
 from app.content import PACK_PATH, load_pack
@@ -72,7 +72,7 @@ def test_stt(settings: Settings, transport: OneCall) -> str:
 
 def main(names: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    env_path = ROOT / ".env"
+    env_path = ROOT.parent / ".env"  # repository root
     if not env_path.is_file():
         print("No .env file. Create it from .env.example.")
         return 2

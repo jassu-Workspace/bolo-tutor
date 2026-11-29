@@ -15,14 +15,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 uv venv --python 3.12
-uv pip install -r backend/requirements-dev.txt
-.venv/Scripts/ruff.exe check backend scripts
+uv pip install -r server/requirements-dev.txt
+.venv/Scripts/ruff.exe check server
 
-# in backend/
+# in server/
 python -m pytest -q
 python -m pytest "tests/test_match.py::test_refuses_unrelated_question" -v
 
-# in frontend/
+# in web-app/
 npm ci
 npm run lint
 npm run build          # type check and bundle
@@ -30,10 +30,10 @@ npm test
 npx vitest run src/tutor.test.ts -t "reveal"
 
 # regenerate audio after any `speak` text change (setup in the script docstring)
-python scripts/render_audio.py
+python server/scripts/render_audio.py
 
 # change backend dependencies
-uv pip compile backend/requirements.txt --universal --generate-hashes --python-version 3.12 -o backend/requirements.lock
+uv pip compile server/requirements.txt --universal --generate-hashes --python-version 3.12 -o server/requirements.lock
 ```
 
 Docker was not installed on the first build laptop. `.github/workflows/gate.yml` runs the Compose startup and all checks on every push.
@@ -42,18 +42,18 @@ Docker was not installed on the first build laptop. `.github/workflows/gate.yml`
 
 One container: FastAPI serves the built React app, the JSON API and the audio clips on container port 8000 (host 3000).
 
-- `content/force-and-motion.json` is the single source of lessons. `backend/app/content.py` validates it at startup. Each line has `display` (screen) and `speak` (voice, Telugu script only, no Latin letters or digits).
-- Clip file names are hashes of `speak`. `backend/tests/test_clips.py` fails when clips and content differ.
+- `server/content/force-and-motion.json` is the single source of lessons. `server/app/content.py` validates it at startup. Each line has `display` (screen) and `speak` (voice, Telugu script only, no Latin letters or digits).
+- Clip file names are hashes of `speak`. `server/tests/test_clips.py` fails when clips and content differ.
 - `match.py` scores alias phrases. An alias must start a word. Score 3 or more with one winner answers; otherwise it suggests or refuses.
 - Optional AI: `llm.py` (OpenAI-compatible, stdlib, no redirects), `ai.py` (prompts and schemas), `limits.py`. Model output is untrusted: validate it and render plain text. A reviewed lesson always wins over the model. Tests inject `get_model`; never call a real one.
 - Speech: `speech.py` (transcription and WAV speech on the same API and key). The web records with `recorder.ts` only when the pack says `stt` is ready, and falls back to the browser. Server voice is used for English only.
 - Telugu speech: `telugu.py` runs Piper in the server (`/api/speak` with `lang=te`, no key). The model loads on first use, never at startup. `fetch_voice.py` downloads the pinned voice in the Docker build and must never fail it. Unit tests use a fake voice; CI proves the real one. The repo is GPL-3.0 for this reason.
 - On Windows, if pytest fails cleaning its temp folder, add `--basetemp=<empty folder>`.
-- `scripts/groq_smoke.py` spends real quota. Run it only when the user asks.
+- `server/scripts/groq_smoke.py` spends real quota. Run it only when the user asks.
 - `quiz.py` maps a spoken reply to an option and holds answer keys server-side.
 - Web: `App.tsx` holds the pack and profile; `Learn.tsx` with `useTutor.ts`, `Quiz.tsx` with `useQuiz.ts`. `quizRun.ts` is the quiz reducer.
 - `grade.py` grades numbers (digits and English or Telugu words; the last number counts) or keywords.
-- Answers and aliases stay on the server. `CardView` in `main.py` is what the browser sees, mirrored by types in `frontend/src/tutor.ts`.
+- Answers and aliases stay on the server. `CardView` in `main.py` is what the browser sees, mirrored by types in `web-app/src/tutor.ts`.
 - `tutor.ts` is a pure reducer and ignores events that do not fit the phase. `useTutor.ts` does the async work and aborts the previous action on every new one.
 - Static mounts in `main.py` stay after the API routes.
 - The Content Security Policy forbids inline scripts and styles.
