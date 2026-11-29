@@ -1,4 +1,5 @@
 import type { Profile } from "./profile";
+import { apiUrl } from "./server";
 import type { AskResult, CardRef, CardView, LineView, Verdict } from "./tutor";
 
 export type Pack = {
@@ -41,7 +42,7 @@ async function request<T>(
   body?: object,
   timeout = TIMEOUT_MS,
 ): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -56,7 +57,7 @@ async function request<T>(
 }
 
 async function raw(path: string, signal: AbortSignal, type: string, body: Blob | string) {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method: "POST",
     headers: { "Content-Type": type },
     body,

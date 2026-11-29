@@ -1,4 +1,4 @@
-export const STORAGE_KEY = "bolo.progress.v1";
+export const STORAGE_KEY = "vaani.progress.v1";
 const INTERVALS = [1, 3, 7];
 
 type Entry = { stage: number; due: number };

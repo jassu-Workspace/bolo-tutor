@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Icon } from "./Icon";
 import { BOARDS, CLASSES, MEDIUMS, type Profile } from "./profile";
 
 type ChoiceProps<T> = {
@@ -11,7 +12,7 @@ type ChoiceProps<T> = {
 
 function Choice<T extends string | number>(props: ChoiceProps<T>) {
   return (
-    <fieldset>
+    <fieldset className="card">
       <legend>{props.legend}</legend>
       <div className="row">
         {props.options.map((option) => (
@@ -44,7 +45,10 @@ export function Onboarding({ initial, onDone }: Props) {
 
   return (
     <form className="stack" onSubmit={onSubmit}>
-      <h2>మీ గురించి చెప్పండి · About your studies</h2>
+      <div className="welcome">
+        <h2 lang="te">మీ గురించి చెప్పండి</h2>
+        <p>Tell us about your studies. It takes three taps.</p>
+      </div>
       <Choice
         legend="మీ తరగతి · Your class"
         name="class"
@@ -66,9 +70,9 @@ export function Onboarding({ initial, onDone }: Props) {
         value={medium}
         onPick={(value) => setDraft({ ...draft, medium: value })}
       />
-      <p>No name or phone number needed. These answers stay in this browser.</p>
-      <button type="submit" className="mic" disabled={!complete}>
-        మొదలుపెట్టండి · Start
+      <p className="muted">No name or phone number needed. These answers stay on this device.</p>
+      <button type="submit" className="primary large" disabled={!complete}>
+        మొదలుపెట్టండి · Start <Icon name="arrow" />
       </button>
     </form>
   );

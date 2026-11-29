@@ -94,7 +94,7 @@ def complete(
     headers = {
         "Authorization": f"Bearer {settings.api_key}",
         "Content-Type": "application/json",
-        "User-Agent": "bolo-tutor",
+        "User-Agent": "vaani-tutor",
     }
     try:
         raw = transport(

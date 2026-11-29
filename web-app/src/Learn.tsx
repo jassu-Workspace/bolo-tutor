@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Pack } from "./api";
+import { Icon } from "./Icon";
 import type { Profile } from "./profile";
 import { due, today } from "./progress";
 import type { LineView, Notice, Phase } from "./tutor";
@@ -16,9 +17,9 @@ const NOTICES: Record<Notice, { phrase?: string; english: string }> = {
   speak_up: { phrase: "speak_up", english: "I did not catch that. Please say it again." },
   "no-speech": { phrase: "speak_up", english: "I did not hear anything." },
   unsupported: {
-    english: "This browser has no Telugu speech recognition. Use Chrome, or type below.",
+    english: "Telugu speech recognition is not available here. Use Chrome, or type below.",
   },
-  denied: { english: "Microphone access is blocked. Allow it in the address bar, or type below." },
+  denied: { english: "Microphone access is blocked. Allow it in settings, or type below." },
   insecure: { english: "The microphone needs localhost or HTTPS. You can type below." },
   network: { english: "The speech service is not reachable. Check the internet, or type below." },
   ai_failed: { phrase: "try_again", english: "The AI answer failed. Try again, or pick a topic." },
@@ -55,21 +56,36 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
 
   return (
     <>
-      <button
-        type="button"
-        className={busy ? "mic busy" : "mic"}
-        onClick={tutor.pressMic}
-        disabled={busy}
-      >
-        <span aria-hidden="true">🎤 </span>
-        {MIC_LABELS[phase]}
-      </button>
+      <section className="hero">
+        {!card && !generated && (
+          <>
+            <h2 lang="te">మీ సందేహం ఏమిటి?</h2>
+            <p>Ask in Telugu, mixed with English words.</p>
+          </>
+        )}
+        <button
+          type="button"
+          className={busy ? "orb busy" : "orb"}
+          onClick={tutor.pressMic}
+          disabled={busy}
+        >
+          <span className="orb-core">
+            <Icon name="mic" size={52} />
+          </span>
+          <span className="orb-label">{MIC_LABELS[phase]}</span>
+        </button>
+        {!card && !generated && (
+          <p className="example" lang="te">
+            “న్యూటన్ రెండో నియమం అంటే ఏంటి”
+          </p>
+        )}
+      </section>
 
-      <div role="status" aria-live="polite">
-        {busy && interim && <p className="heard">{interim}</p>}
+      <div role="status" aria-live="polite" className="feed">
+        {busy && interim && <p className="bubble live">{interim}</p>}
         {!interim && state.transcript && (
-          <p className="heard">
-            మీరు: <span lang="te">{state.transcript}</span>
+          <p className="bubble">
+            <span className="who">మీరు</span> <span lang="te">{state.transcript}</span>
           </p>
         )}
         {note && (
@@ -84,30 +100,32 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
       </div>
 
       {generated && (
-        <section aria-labelledby="generated-title">
+        <section className="card lesson" aria-labelledby="generated-title">
           <p className="badge">AI-generated. It can be wrong. Check with your textbook.</p>
           <h2 id="generated-title">{generated.title}</h2>
-          <ol>
+          <ol className="steps">
             {generated.steps.map((step, index) => (
               <li key={index}>{step}</li>
             ))}
           </ol>
-          <p>{generated.example}</p>
+          <p className="example-box">{generated.example}</p>
         </section>
       )}
 
       {card && (
-        <section aria-labelledby="card-title">
+        <section className="card lesson" aria-labelledby="card-title">
           <h2 id="card-title">{card.title}</h2>
-          <ol>
+          <ol className="steps">
             {card.steps.map((step) => (
               <Line key={step.clip} line={step} as="li" />
             ))}
           </ol>
-          <Line line={card.example} />
+          <div className="example-box">
+            <Line line={card.example} />
+          </div>
 
           {showQuestion && (
-            <div className="question">
+            <div className={`question ${state.verdict ?? ""}`}>
               <h3>ప్రశ్న · Question</h3>
               <Line line={card.check.question} />
               {state.attempt === 2 && awaitingAnswer && <Line line={card.check.hint} />}
@@ -120,11 +138,11 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
 
           <div className="row">
             <button type="button" onClick={() => void tutor.pickCard(card.id)}>
-              ▶ మళ్ళీ వినండి · Replay
+              <Icon name="repeat" size={18} /> మళ్ళీ వినండి · Replay
             </button>
             {phase === "explaining" && (
-              <button type="button" onClick={tutor.goToQuestion}>
-                ప్రశ్నకు వెళ్ళండి · Go to question
+              <button type="button" className="primary" onClick={tutor.goToQuestion}>
+                ప్రశ్నకు వెళ్ళండి · Go to question <Icon name="arrow" size={18} />
               </button>
             )}
             {awaitingAnswer && (
@@ -144,26 +162,30 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
         />
       ) : (
         <button type="button" className="link" onClick={() => setShowTyping(true)}>
-          Cannot speak right now? Type instead
+          <Icon name="keyboard" size={18} /> Cannot speak right now? Type instead
         </button>
       )}
 
       {revision.length > 0 && (
-        <button type="button" onClick={() => void tutor.pickCard(revision[0]!)}>
-          ఈరోజు పునశ్చరణ · Today&apos;s revision ({revision.length})
+        <button type="button" className="revision" onClick={() => void tutor.pickCard(revision[0]!)}>
+          <span>ఈరోజు పునశ్చరణ · Today&apos;s revision</span>
+          <span className="count">{revision.length}</span>
         </button>
       )}
 
-      <nav aria-label="Reviewed lessons">
+      <nav className="topics" aria-label="Reviewed lessons">
         <h2>పాఠాలు · Reviewed lessons</h2>
-        <p>{pack.chapter}</p>
-        <div className="row">
+        <p className="muted">{pack.chapter}</p>
+        <ul>
           {topics.map((topic) => (
-            <button type="button" key={topic.id} onClick={() => void tutor.pickCard(topic.id)}>
-              {topic.title}
-            </button>
+            <li key={topic.id}>
+              <button type="button" onClick={() => void tutor.pickCard(topic.id)}>
+                <span>{topic.title}</span>
+                <Icon name="play" size={16} />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </nav>
     </>
   );

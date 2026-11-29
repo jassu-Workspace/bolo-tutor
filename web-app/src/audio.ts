@@ -1,8 +1,10 @@
+import { apiUrl } from "./server";
+
 export type Played = "done" | "blocked" | "missing" | "aborted";
 
 function playOne(clip: string, signal: AbortSignal): Promise<Played> {
   return new Promise((resolve) => {
-    const audio = new Audio(`/audio/${encodeURIComponent(clip)}.mp3`);
+    const audio = new Audio(apiUrl(`/audio/${encodeURIComponent(clip)}.mp3`));
     const finish = (result: Played) => {
       signal.removeEventListener("abort", abort);
       resolve(result);

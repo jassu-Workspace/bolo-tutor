@@ -27,7 +27,7 @@ VOICE = "hannah"  # shortcut: one provider's voice name. Make it a setting for a
 
 
 def _multipart(fields: dict[str, str], filename: str, content_type: str, data: bytes):
-    boundary = f"bolo{secrets.token_hex(16)}"
+    boundary = f"vaani{secrets.token_hex(16)}"
     parts = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
         for name, value in fields.items()
@@ -44,7 +44,7 @@ def _post(settings: Settings, path: str, content_type: str, body: bytes, transpo
     headers = {
         "Authorization": f"Bearer {settings.api_key}",
         "Content-Type": content_type,
-        "User-Agent": "bolo-tutor",
+        "User-Agent": "vaani-tutor",
     }
     try:
         return transport(f"{settings.base_url}{path}", headers, body, TIMEOUT_SECONDS)

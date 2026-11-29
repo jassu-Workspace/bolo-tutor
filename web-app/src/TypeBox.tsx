@@ -15,7 +15,7 @@ export function TypeBox({ label, disabled, onSend }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit}>
+    <form className="typebox" onSubmit={onSubmit}>
       <label htmlFor="typed">{label}</label>
       <div className="row">
         <input
@@ -24,8 +24,9 @@ export function TypeBox({ label, disabled, onSend }: Props) {
           maxLength={500}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"
+          enterKeyHint="send"
         />
-        <button type="submit" disabled={disabled}>
+        <button type="submit" className="primary" disabled={disabled}>
           Send
         </button>
       </div>

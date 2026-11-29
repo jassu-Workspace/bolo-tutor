@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Pack } from "./api";
+import { Icon } from "./Icon";
 import type { Profile } from "./profile";
 import { score } from "./quizRun";
 import { TypeBox } from "./TypeBox";
@@ -51,16 +52,21 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
           </p>
         )}
         {loading && <p role="status">క్విజ్ తయారవుతోంది… · Preparing the quiz…</p>}
-        <section>
+        <section className="card feature">
           <h2>Spoken quiz · {pack.chapter}</h2>
           <p>
             {pack.cards.length} reviewed questions. Answer each one by voice. Works without keys.
           </p>
-          <button type="button" className="mic" disabled={loading} onClick={quiz.startLessons}>
-            క్విజ్ మొదలుపెట్టండి · Start
+          <button
+            type="button"
+            className="primary large"
+            disabled={loading}
+            onClick={quiz.startLessons}
+          >
+            <Icon name="mic" /> క్విజ్ మొదలుపెట్టండి · Start
           </button>
         </section>
-        <section>
+        <section className="card">
           <h2>Quiz on any subject and topic</h2>
           {!ready && <p className="notice">AI quiz: key not set.</p>}
           <form className="stack" onSubmit={startGenerated}>
@@ -88,7 +94,7 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
                 </option>
               ))}
             </select>
-            <button type="submit" disabled={!ready || loading || !topic.trim()}>
+            <button type="submit" className="primary" disabled={!ready || loading || !topic.trim()}>
               Make my quiz
             </button>
           </form>
@@ -100,15 +106,27 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
   if (state.phase === "done") {
     const { correct, total } = score(state);
     return (
-      <section aria-labelledby="score">
+      <section className="card result" aria-labelledby="score">
+        <svg className="ring" width="140" height="140" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" className="ring-track" />
+          <circle
+            cx="60"
+            cy="60"
+            r="50"
+            className="ring-value"
+            strokeDasharray={`${total ? (correct / total) * 314.16 : 0} 314.16`}
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
         <h2 id="score">
           ఫలితం · Result: {correct} / {total}
         </h2>
-        <ol>
+        <ol className="review">
           {state.results.map((result, index) => (
-            <li key={index}>
+            <li key={index} className={result.correct ? "right" : "wrong"}>
               <p>
-                {result.correct ? "✅ Correct" : "❌ Revise"}: {result.question}
+                <Icon name={result.correct ? "check" : "cross"} size={18} />{" "}
+                {result.correct ? "Correct" : "Revise"}: {result.question}
               </p>
               {!result.correct && (
                 <p>
@@ -118,7 +136,7 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
             </li>
           ))}
         </ol>
-        <button type="button" onClick={quiz.reset}>
+        <button type="button" className="primary" onClick={quiz.reset}>
           ఇంకో క్విజ్ · New quiz
         </button>
       </section>
@@ -131,11 +149,16 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
 
   return (
     <div className="stack">
-      <section aria-labelledby="question">
+      <progress
+        max={state.items.length}
+        value={state.index + (reviewed ? 1 : 0)}
+        aria-label="Quiz progress"
+      />
+      <section className="card question-card" aria-labelledby="question">
         {item?.options && (
           <p className="badge">AI-generated question. It can be wrong. Check with your textbook.</p>
         )}
-        <p>
+        <p className="muted">
           Question {state.index + 1} of {state.items.length}
         </p>
         <h2 id="question">{item?.question}</h2>
@@ -144,6 +167,9 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
             {item.options.map((option, choice) => (
               <button
                 type="button"
+                className={
+                  result?.answer === option ? "answer" : undefined
+                }
                 key={choice}
                 disabled={reviewed || state.phase === "checking"}
                 onClick={() => quiz.reply({ choice })}
@@ -159,28 +185,33 @@ export function Quiz({ pack, profile }: { pack: Pack; profile: Profile }) {
         {state.phase === "listening" && interim && <p className="heard">{interim}</p>}
         {notice && <p className="notice">{notice}</p>}
         {result && (
-          <p className="notice">
+          <p className={result.correct ? "verdict right" : "verdict wrong"}>
+            <Icon name={result.correct ? "check" : "cross"} />{" "}
             {result.correct
-              ? "✅ బాగుంది! Correct."
-              : `❌ Correct answer: ${result.answer} ${result.why && `— ${result.why}`}`}
+              ? "బాగుంది! Correct."
+              : `Correct answer: ${result.answer} ${result.why && `— ${result.why}`}`}
           </p>
         )}
       </div>
 
       {reviewed ? (
-        <button type="button" className="mic" onClick={quiz.next}>
+        <button type="button" className="primary large" onClick={quiz.next}>
           {state.index + 1 < state.items.length ? "తర్వాతి ప్రశ్న · Next" : "ఫలితం · See result"}
         </button>
       ) : (
         <>
           <button
             type="button"
-            className={waiting ? "mic busy" : "mic"}
+            className={waiting ? "orb busy" : "orb"}
             disabled={state.phase === "checking"}
             onClick={quiz.pressMic}
           >
-            <span aria-hidden="true">🎤 </span>
-            {waiting ? "వింటున్నాను… · Listening" : "సమాధానం చెప్పండి · Answer"}
+            <span className="orb-core">
+              <Icon name="mic" size={44} />
+            </span>
+            <span className="orb-label">
+              {waiting ? "వింటున్నాను… · Listening" : "సమాధానం చెప్పండి · Answer"}
+            </span>
           </button>
           <TypeBox
             label="Or type your answer"

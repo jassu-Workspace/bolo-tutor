@@ -1,4 +1,4 @@
-export const PROFILE_KEY = "bolo.profile.v1";
+export const PROFILE_KEY = "vaani.profile.v1";
 
 export const CLASSES = [
   { value: 9, label: "Class 9" },

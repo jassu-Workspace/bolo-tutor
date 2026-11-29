@@ -42,7 +42,7 @@ telugu_voice = TeluguVoice(VOICE_PATH)
 # Local and free, so the limit only protects the processor.
 telugu_limiter = RateLimiter(per_minute=60, per_day=5000)
 quizzes = QuizStore()
-log = logging.getLogger("bolo")
+log = logging.getLogger("vaani")
 
 
 def get_model() -> Ask | None:
