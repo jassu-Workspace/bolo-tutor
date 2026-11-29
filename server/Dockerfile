@@ -21,4 +21,6 @@ COPY --from=web /web/dist /repo/web-app/dist
 RUN useradd --create-home appuser
 USER appuser
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# A host such as Render sets PORT. Behind its proxy, set FORWARDED_ALLOW_IPS so each caller
+# keeps its own address for the request limits.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\""]

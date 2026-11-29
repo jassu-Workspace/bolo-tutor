@@ -19,6 +19,7 @@ from app.match import match
 from app.quiz import QuizStore, grade_choice
 from app.speech import AUDIO_TYPES, MAX_SPEECH_CHARS, speak, transcribe
 from app.telugu import TeluguVoice
+from app.web import allowed_origins, harden
 
 ROOT = Path(__file__).resolve().parents[1]  # the server folder
 WEB_DIR = ROOT.parent / "web-app" / "dist"  # absent when the API is deployed alone
@@ -28,16 +29,6 @@ MAX_BODY_BYTES = 8192
 MAX_TRANSCRIPT = 500
 MAX_AUDIO_BYTES = 1_000_000
 TRANSCRIBE_PATH = "/api/transcribe"
-
-SECURITY_HEADERS = {
-    "Content-Security-Policy": (
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-        "media-src 'self' blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
-    ),
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "microphone=(self)",
-}
 
 PACK = load_pack(PACK_PATH)  # fails at startup if the content is invalid
 CARDS = {card.id: card for card in PACK.cards}
@@ -228,19 +219,11 @@ def find_card(card_id: str) -> Card:
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-
-
-@app.middleware("http")
-async def guard(request: Request, call_next) -> Response:
-    # shortcut: trusts Content-Length. Cap the stream too before exposing this to heavy traffic.
-    length = request.headers.get("content-length", "0")
-    limit = MAX_AUDIO_BYTES if request.url.path == TRANSCRIBE_PATH else MAX_BODY_BYTES
-    if not length.isdigit() or int(length) > limit:
-        response = Response(status_code=413)
-    else:
-        response = await call_next(request)
-    response.headers.update(SECURITY_HEADERS)
-    return response
+harden(
+    app,
+    allowed_origins(os.environ),
+    lambda path: MAX_AUDIO_BYTES if path == TRANSCRIBE_PATH else MAX_BODY_BYTES,
+)
 
 
 @app.get("/api/health")

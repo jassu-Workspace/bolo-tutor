@@ -1,0 +1,32 @@
+# Render Blueprint for the API. Render reads this file from the repository root.
+services:
+  - type: web
+    name: vaani-tutor-api
+    runtime: docker
+    plan: free # sleeps after 15 idle minutes; about a minute to wake
+    region: singapore
+    rootDir: server
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      # The website and app addresses that may call this API, comma separated.
+      # The Android app uses https://localhost
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Render's proxy is the only way in, so its forwarded address is used.
+      # A caller can still forge it; the daily caps in app/limits.py bound the cost.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # All optional. Leave empty to run without AI.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_REASONING_EFFORT
+        sync: false
+      - key: STT_MODEL
+        sync: false
+      - key: TTS_MODEL
+        sync: false
