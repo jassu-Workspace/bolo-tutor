@@ -56,7 +56,7 @@ export function Learn({ pack, profile }: { pack: Pack; profile: Profile }) {
 
   return (
     <>
-      <section className="hero">
+      <section className={card || generated ? "hero compact" : "hero"}>
         {!card && !generated && (
           <>
             <h2 lang="te">మీ సందేహం ఏమిటి?</h2>

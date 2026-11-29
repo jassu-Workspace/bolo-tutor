@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { api } from "./api";
 import type { Profile } from "./profile";
 import { canRecord, record } from "./recorder";
@@ -64,7 +65,11 @@ export async function listen(options: ListenOptions): Promise<Heard> {
         if (signal.aborted) return { ok: false, reason: "aborted" };
       }
     }
-    // The server could not transcribe: the student speaks once more to the browser.
+    // The server could not transcribe: the student speaks once more to the device.
+  }
+  if (Capacitor.isNativePlatform()) {
+    const { listenNative } = await import("./native");
+    return listenNative(options);
   }
   return listenInBrowser(options);
 }

@@ -330,6 +330,26 @@ button:disabled {
   font-weight: 700;
 }
 
+/* With a lesson open, the button stays in reach without pushing the lesson off the screen. */
+.compact .orb {
+  gap: 0.4rem;
+  padding: 0.25rem;
+}
+
+.compact .orb-core {
+  width: 5rem;
+  height: 5rem;
+}
+
+.compact .orb-core .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.compact .orb-label {
+  font-size: 1rem;
+}
+
 .example {
   background: var(--surface);
   border: 1px dashed var(--line);
